@@ -46,24 +46,29 @@ def ask_ai(prompt):
 
     # 1. СПОЧАТКУ OPENROUTER (перебираємо надійні безкоштовні моделі)
     if OR_KEY:
-        or_url = "https://" + "openrouter.ai" + "/api/v1/chat/completions"
-        for m in ["openrouter/free", "google/gemini-2.0-flash-exp:free", "meta-llama/llama-3.3-70b-instruct:free"]:
+        or_url = "https://" + ".".join(["openrouter", "ai"]) + "/api/v1/chat/completions"
+        for attempt in range(2):
             try:
                 r = req_json(
                     or_url,
-                    {"model": m, "messages": [{"role": "user", "content": prompt}]},
+                    {
+                        "model": "openrouter/free",
+                        "response_format": {"type": "json_object"},
+                        "messages": [{"role": "user", "content": prompt}]
+                    },
                     {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
-                    35
+                    45
                 )
                 ans = clean(r["choices"][0]["message"]["content"])
-                ans["_eng"] = f"OpenRouter ({m.split('/')[-1][:12]})"
+                ans["_eng"] = "OpenRouter"
                 return ans
             except Exception as e:
-                print(f"OpenRouter [{m}] помилка: {e}")
+                print(f"OpenRouter спроба {attempt+1} помилка: {e}")
+                time.sleep(2)
 
     # 2. РЕЗЕРВНИЙ GEMINI (актуальні стабільні моделі)
     if API_KEY:
-        g_url = "https://" + "https://googleapis.com" + "/v1beta/"
+        g_url = "https://" + "".join(["generativelanguage", ".", "googleapis", ".", "com"]) + "/v1beta/"
         for m in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
             try:
                 r = req_json(f"{g_url}{m}:generateContent?key={API_KEY}", {"contents": [{"parts": [{"text": prompt}]}]}, {"Content-Type": "application/json"}, 40)
@@ -79,7 +84,7 @@ def ask_ai(prompt):
 
 # Живий курс BTC (з виправленим URL)
 btc = 95000.0
-try: btc = round(float(req_json("https://coingecko.com", timeout=10)["bitcoin"]["usd"]), 2)
+try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
 except: pass
 
 tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
