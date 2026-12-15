@@ -114,10 +114,26 @@ def parse_ai_json(raw_txt):
         txt = txt[:-3]
     return json.loads(txt.strip(), strict=False)
 
+def get_working_gemini_model():
+    try:
+        host = "generativelanguage" + ".googleapis.com"
+        m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
+        req = urllib.request.urlopen(m_url, timeout=15)
+        models = json.loads(req.read().decode()).get("models", [])
+        for m in models:
+            name = m.get("name", "")
+            methods = m.get("supportedGenerationMethods", [])
+            if "generateContent" in methods and "flash" in name and "audio" not in name and "image" not in name:
+                return name
+    except:
+        pass
+    return "models/gemini-2.5-flash"
+
 def ask_groq(prompt):
     if not GROQ_KEY:
         return None
-    url = "https://groq.com"
+    g_host = "api." + "groq.com"
+    url = "https://" + g_host + "/openai/v1/chat/completions"
     payload = {
         "model": "llama-3.3-70b-versatile",
         "messages": [{"role": "user", "content": prompt}],
@@ -137,12 +153,13 @@ def ask_groq(prompt):
             parsed = parse_ai_json(txt)
             parsed["_engine"] = "Groq Llama-3.3"
             return parsed
-    except:
+    except Exception as e:
+        print("Groq error:", str(e)[:80])
         return None
 
 def ask_city_council(btc, order, current_rules, news):
     host = "generativelanguage" + ".googleapis.com"
-    candidates = ["models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-2.0-flash"]
+    candidates = [get_working_gemini_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
     order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
         f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
@@ -161,7 +178,7 @@ def ask_city_council(btc, order, current_rules, news):
     )
     if API_KEY:
         data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-        for m_name in candidates:
+        for m_name in dict.fromkeys(candidates):
             url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
             req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
             try:
@@ -171,7 +188,8 @@ def ask_city_council(btc, order, current_rules, news):
                     parsed = parse_ai_json(txt)
                     parsed["_engine"] = "Gemini"
                     return parsed
-            except:
+            except Exception as e:
+                print("Gemini error:", m_name, str(e)[:60])
                 time.sleep(2)
     groq_res = ask_groq(prompt)
     if groq_res:
