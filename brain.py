@@ -23,14 +23,15 @@ def get_last_order():
 
 def send_tg(text):
     if not TG_TOKEN or not TG_CHAT:
-        return
+        return "TG: немає токена або ID"
     try:
         u = "https://api." + "telegram.org/bot" + TG_TOKEN + "/sendMessage"
         payload = json.dumps({"chat_id": TG_CHAT, "text": text[:3900]}).encode("utf-8")
         req = urllib.request.Request(u, data=payload, headers={"Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=15)
-    except:
-        pass
+        return "TG: успішно надіслано!"
+    except Exception as e:
+        return "TG помилка: " + str(e)[:60]
 
 def get_btc_price():
     try:
@@ -134,4 +135,7 @@ report = f"🏙️ Звіт AI CyberCity ({now}) | BTC: ${btc}\n"
 if order:
     report += f"📌 Наказ: {order}\n\n"
 report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🎓 Школа: {school}"
-send_tg(report)
+tg_status = send_tg(report)
+state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
+with open("city_state.json", "w", encoding="utf-8") as f:
+    json.dump(state, f, ensure_ascii=False, indent=2)
