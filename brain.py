@@ -3,39 +3,51 @@ from datetime import datetime
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
-def ask_ai(prompt):
-    if not API_KEY:
-        return "Очікую GEMINI_API_KEY."
-    p1 = "https://" + "generativelanguage"
-    p2 = ".googleapis.com" + "/v1beta/models/"
-    p3 = "gemini-3.8-flash:generateContent?key="
-    url = p1 + p2 + p3 + API_KEY
-    data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-            return res["candidates"][0]["content"]["parts"][0]["text"].strip()[:180]
-    except Exception as e:
-        return "Пауза API: " + str(e)[:60]
-
 def get_btc_price():
     try:
         c1 = "https://api." + "coingecko.com"
         c2 = "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
-        req = urllib.request.urlopen(c1 + c2, timeout=10)
+        req = urllib.request.urlopen(c1 + c2, timeout=15)
         return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
 
+def ask_city_council(btc):
+    if not API_KEY:
+        return {}
+    p1 = "https://" + "generativelanguage"
+    p2 = ".googleapis.com" + "/v1beta/models/"
+    p3 = "gemini-2.5-flash-lite:generateContent?key="
+    url = p1 + p2 + p3 + API_KEY
+    prompt = (
+        f"Ти симулятор 5 AI-агентів міста (BTC=${btc}). Відповідай ТІЛЬКИ валідним JSON без markdown: "
+        '{"mayor":"наказ Мера на 1 речення українською",'
+        '"trader":"торговий сигнал Трейдера по BTC на 1 речення українською",'
+        '"hacker":"ідея пошуку багів Bug Bounty від Хакера на 1 речення українською",'
+        '"worker":"ідея швидкого фріланс-заробітку від Спеціаліста на 1 речення українською",'
+        '"school":"нове правило від Ментора Школи на 1 речення українською"}'
+    )
+    data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=40) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+            txt = txt.replace("`json", "").replace("```", "").strip()
+            return json.loads(txt)
+    except Exception as e:
+        err = "Очікування черги AI: " + str(e)[:50]
+        return {"mayor": err, "trader": err, "hacker": err, "worker": err, "school": err}
+
 btc = get_btc_price()
 now = datetime.now().strftime("%H:%M")
+ideas = ask_city_council(btc)
 
-mayor = ask_ai("Ти Мер AI-міста. Дай короткий наказ на 1 речення українською для трейдерів, хакерів і копірайтерів щодо заробітку.")
-trader = ask_ai(f"Ти крипто-трейдер. Зараз ціна BTC = ${btc}. Дай короткий торговий висновок на 1 речення українською.")
-hacker = ask_ai("Ти етичний хакер (Bug Bounty). Назви 1 актуальний напрямок пошуку багів у веб3 або сайтах (1 речення українською).")
-worker = ask_ai("Ти спеціаліст-фрілансер. Придумай 1 ідею для швидкого заробітку на контенті чи ботах сьогодні (1 речення українською).")
-school = ask_ai("Ти Ментор AI-школи. Сформулюй 1 правило, щоб інші агенти не робили помилок (1 речення українською).")
+mayor = ideas.get("mayor", "Координую роботу.")
+trader = ideas.get("trader", "Аналізую графік.")
+hacker = ideas.get("hacker", "Перевіряю вразливості.")
+worker = ideas.get("worker", "Готую контент.")
+school = ideas.get("school", "Оновлюю правила.")
 
 state = {
     "real": "$0.00",
