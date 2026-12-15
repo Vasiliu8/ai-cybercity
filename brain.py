@@ -2,6 +2,7 @@ import os, json, time, urllib.request, xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GROQ_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
 
@@ -102,32 +103,52 @@ def get_btc_price():
         return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
-def get_working_model():
+def parse_ai_json(raw_txt):
+    ticks = chr(96) * 3
+    txt = raw_txt.strip()
+    if txt.startswith(ticks + "json"):
+        txt = txt[7:]
+    if txt.startswith(ticks):
+        txt = txt[3:]
+    if txt.endswith(ticks):
+        txt = txt[:-3]
+    return json.loads(txt.strip(), strict=False)
+
+def ask_groq(prompt):
+    if not GROQ_KEY:
+        return None
+    url = "https://groq.com"
+    payload = {
+        "model": "llama-3.3-70b-versatile",
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.6
+    }
+    data = json.dumps(payload).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {GROQ_KEY}",
+        "User-Agent": "Mozilla/5.0"
+    }
     try:
-        host = "generativelanguage" + ".googleapis.com"
-        m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
-        req = urllib.request.urlopen(m_url, timeout=15)
-        models = json.loads(req.read().decode()).get("models", [])
-        for m in models:
-            name = m.get("name", "")
-            methods = m.get("supportedGenerationMethods", [])
-            if "generateContent" in methods and "flash" in name and "audio" not in name and "image" not in name and "2.0" not in name and "2.5" not in name:
-                return name
+        req = urllib.request.Request(url, data=data, headers=headers)
+        with urllib.request.urlopen(req, timeout=40) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            txt = res["choices"][0]["message"]["content"]
+            parsed = parse_ai_json(txt)
+            parsed["_engine"] = "Groq Llama-3.3"
+            return parsed
     except:
-        pass
-    return "models/gemini-3-flash-preview"
+        return None
 
 def ask_city_council(btc, order, current_rules, news):
-    if not API_KEY:
-        return {}
     host = "generativelanguage" + ".googleapis.com"
-    candidates = [get_working_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
+    candidates = ["models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-2.0-flash"]
     order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
         f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
-        f"СВІЖІ НОВИНИ СВІТУ (враховуй їх у своїй роботі!):\n{news}\n\n"
+        f"СВІЖІ НОВИНИ СВІТУ:\n{news}\n\n"
         f"ДІЮЧІ ЗАКОНИ ШКОЛИ:\n{current_rules}\n\n"
-        "Якщо наказ стосується створення сайту, коду, бота або великого поста/аналітики — запиши готовий код або текст у поле 'warehouse_code'. Якщо наказу немає, можеш залишити 'warehouse_code' порожнім.\n"
+        "Якщо наказ стосується створення сайту, коду, бота або великого поста/аналітики — запиши готовий код або текст у поле 'warehouse_code'. Якщо наказу немає, залиш 'warehouse_code' порожнім.\n"
         "Відповідай ТІЛЬКИ валідним JSON українською без зовнішніх markdown-тегів: "
         '{"mayor":"Мер: як розподілив задачу (1 речення)",'
         '"trader":"Трейдер: аналіз BTC та крипто-новин (1 речення)",'
@@ -138,34 +159,30 @@ def ask_city_council(btc, order, current_rules, news):
         '"warehouse_title":"Коротка назва готового коду або роботи",'
         '"warehouse_code":"Повний робочий код або великий текст для складу products.md (або порожній рядок)"}'
     )
-    data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    last_err = "503"
-    ticks = chr(96) * 3
-    for m_name in dict.fromkeys(candidates):
-        url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=45) as resp:
-                res = json.loads(resp.read().decode("utf-8"))
-                txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-                if txt.startswith(ticks + "json"):
-                    txt = txt[7:]
-                if txt.startswith(ticks):
-                    txt = txt[3:]
-                if txt.endswith(ticks):
-                    txt = txt[:-3]
-                return json.loads(txt.strip(), strict=False)
-        except Exception as e:
-            last_err = str(e)[:55]
-            time.sleep(3)
-    err = "Сервери AI зайняті: " + last_err
-    return {"mayor": err, "trader": err, "hacker": err, "worker": err, "dev": err, "school": err, "warehouse_title": "", "warehouse_code": ""}
+    if API_KEY:
+        data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+        for m_name in candidates:
+            url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    res = json.loads(resp.read().decode("utf-8"))
+                    txt = res["candidates"][0]["content"]["parts"][0]["text"]
+                    parsed = parse_ai_json(txt)
+                    parsed["_engine"] = "Gemini"
+                    return parsed
+            except:
+                time.sleep(2)
+    groq_res = ask_groq(prompt)
+    if groq_res:
+        return groq_res
+    return None
 
 old_logs = list()
 try:
     with open("city_state.json", "r", encoding="utf-8") as f:
         data_json = json.load(f)
-        old_logs = [l for l in data_json.get("logs", list()) if "Пауза" not in l.get("text", "") and "HTTP Error" not in l.get("text", "")]
+        old_logs = [l for l in data_json.get("logs", list()) if "Пауза" not in l.get("text", "") and "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "")]
 except:
     pass
 
@@ -176,56 +193,58 @@ current_rules = load_rules()
 fresh_news = get_fresh_news()
 ideas = ask_city_council(btc, order, current_rules, fresh_news)
 
-mayor = ideas.get("mayor", "Координую роботу.")
-trader = ideas.get("trader", "Аналізую графік.")
-hacker = ideas.get("hacker", "Перевіряю вразливості.")
-worker = ideas.get("worker", "Готую контент.")
-dev = ideas.get("dev", "Проєктую оновлення сайту та бота.")
-school = ideas.get("school", "Оновлюю правила.")
-w_title = ideas.get("warehouse_title", "Розробка відділу IT")
-w_code = ideas.get("warehouse_code", "")
+if ideas:
+    engine = ideas.get("_engine", "AI")
+    mayor = ideas.get("mayor", "Координую роботу.")
+    trader = ideas.get("trader", "Аналізую графік.")
+    hacker = ideas.get("hacker", "Перевіряю вразливості.")
+    worker = ideas.get("worker", "Готую контент.")
+    dev = ideas.get("dev", "Проєктую оновлення сайту та бота.")
+    school = ideas.get("school", "Оновлюю правила.")
+    w_title = ideas.get("warehouse_title", "Розробка відділу IT")
+    w_code = ideas.get("warehouse_code", "")
 
-save_new_rule(school, current_rules)
-saved_to_warehouse = save_to_warehouse(w_title, w_code, order)
+    save_new_rule(school, current_rules)
+    saved_to_warehouse = save_to_warehouse(w_title, w_code, order)
 
-new_logs = [
-    {"time": now, "text": "[Мерія] " + mayor},
-    {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
-    {"time": now, "text": "[Хакери] " + hacker},
-    {"time": now, "text": "[Спеціалісти] " + worker},
-    {"time": now, "text": "[Розробники] " + dev},
-    {"time": now, "text": "[Школа] " + school}
-]
+    new_logs = [
+        {"time": now, "text": "[Мерія] " + mayor},
+        {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
+        {"time": now, "text": "[Хакери] " + hacker},
+        {"time": now, "text": "[Спеціалісти] " + worker},
+        {"time": now, "text": "[Розробники] " + dev},
+        {"time": now, "text": "[Школа] " + school}
+    ]
 
-if saved_to_warehouse:
-    new_logs.insert(0, {"time": now, "text": f"[Склад] Збережено роботу: {w_title}"})
+    if saved_to_warehouse:
+        new_logs.insert(0, {"time": now, "text": f"[Склад] Збережено роботу: {w_title}"})
 
-state = {
-    "real": "$0.00",
-    "demo": f"${round(1042.50 + (btc % 50), 2)}",
-    "school": "Lvl 7 (Новини + Склад активні)",
-    "districts": [
-        {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
-        {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": school},
-        {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.22, "task": trader},
-        {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "task": hacker},
-        {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Контент та Аналітика", "color": "#10b981", "x": 0.78, "y": 0.78, "task": worker},
-        {"id": "dev", "name": "🛠️ Розробники", "agent": "Архітектори Сайту та Бота", "color": "#3b82f6", "x": 0.5, "y": 0.85, "task": dev}
-    ],
-    "logs": (new_logs + old_logs)[:40]
-}
+    state = {
+        "real": "$0.00",
+        "demo": f"${round(1042.50 + (btc % 50), 2)}",
+        "school": f"Lvl 8 ({engine} + Новини)",
+        "districts": [
+            {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
+            {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": school},
+            {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.22, "task": trader},
+            {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "task": hacker},
+            {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Контент та Аналітика", "color": "#10b981", "x": 0.78, "y": 0.78, "task": worker},
+            {"id": "dev", "name": "🛠️ Розробники", "agent": "Архітектори Сайту та Бота", "color": "#3b82f6", "x": 0.5, "y": 0.85, "task": dev}
+        ],
+        "logs": (new_logs + old_logs)[:40]
+    }
 
-with open("city_state.json", "w", encoding="utf-8") as f:
-    json.dump(state, f, ensure_ascii=False, indent=2)
+    with open("city_state.json", "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
 
-report = f"🏙️ Звіт AI CyberCity ({now} Київ) | BTC: ${btc}\n"
-if order:
-    report += f"📌 Наказ: {order}\n\n"
-report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
-if saved_to_warehouse:
-    report += f"\n\n📦 На склад (products.md) додано: {w_title}"
+    report = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{engine}] | BTC: ${btc}\n"
+    if order:
+        report += f"📌 Наказ: {order}\n\n"
+    report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
+    if saved_to_warehouse:
+        report += f"\n\n📦 На склад (products.md) додано: {w_title}"
 
-tg_status = send_tg(report)
-state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
-with open("city_state.json", "w", encoding="utf-8") as f:
-    json.dump(state, f, ensure_ascii=False, indent=2)
+    tg_status = send_tg(report)
+    state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
+    with open("city_state.json", "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
