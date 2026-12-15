@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI CyberCity</title>
+<title>AI CyberCity 3D</title>
 <style>
 body { background: #0a0e17; color: #f3f4f6; font-family: sans-serif; margin: 0; }
 #login-screen { position: fixed; inset: 0; background: #05080f; display: flex; align-items: center; justify-content: center; z-index: 99; }
@@ -11,19 +11,29 @@ body { background: #0a0e17; color: #f3f4f6; font-family: sans-serif; margin: 0; 
 .login-input { width: 100%; padding: 12px; background: #0a0e17; border: 1px solid #1f2937; color: #06b6d4; font-size: 20px; text-align: center; border-radius: 8px; margin: 15px 0; box-sizing: border-box; }
 .login-btn { width: 100%; padding: 12px; background: #06b6d4; color: #000; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
 #city-app { display: none; flex-direction: column; min-height: 100vh; }
-header { background: #111827; border-bottom: 1px solid #1f2937; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+header { background: #111827; border-bottom: 1px solid #1f2937; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .treasury { display: flex; gap: 20px; }
 .main-grid { display: grid; grid-template-columns: 1fr 360px; gap: 15px; padding: 15px; flex: 1; }
 @media (max-width: 850px) { .main-grid { grid-template-columns: 1fr; } }
-.map-box { background: #0d1320; border: 1px solid #1f2937; border-radius: 12px; min-height: 450px; position: relative; }
-canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+.map-box { background: #0d1320; border: 1px solid #1f2937; border-radius: 12px; min-height: 480px; position: relative; overflow: hidden; }
+#three-wrap { width: 100%; height: 100%; min-height: 480px; cursor: grab; }
+#three-wrap:active { cursor: grabbing; }
+.hud-hint { position: absolute; bottom: 10px; left: 12px; background: rgba(10,14,23,0.75); border: 1px solid #1f2937; padding: 5px 10px; border-radius: 6px; font-size: 11px; color: #9ca3af; pointer-events: none; }
 .sidebar { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .tab-btn { background: #1f2937; color: #9ca3af; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
 .tab-btn.active { background: #06b6d4; color: #000; font-weight: bold; }
 .card { background: #0a0e17; border: 1px solid #1f2937; border-radius: 10px; padding: 15px; }
-.log-feed { background: #05080f; border: 1px solid #1f2937; border-radius: 8px; padding: 10px; height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px; }
+.log-feed { background: #05080f; border: 1px solid #1f2937; border-radius: 8px; padding: 10px; height: 220px; overflow-y: auto; font-family: monospace; font-size: 12px; }
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://jsdelivr.net",
+    "three/addons/": "https://jsdelivr.net"
+  }
+}
+</script>
 </head>
 <body>
 <div id="login-screen">
@@ -35,9 +45,10 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
     <div id="login-error" style="color:#ef4444;margin-top:10px;display:none;">⛔ Невірний код</div>
   </div>
 </div>
+
 <div id="city-app">
   <header>
-    <div style="font-weight:bold;font-size:18px;color:#06b6d4;">🏙️ AI CYBERCITY</div>
+    <div style="font-weight:bold;font-size:18px;color:#06b6d4;">🏙️ AI CYBERCITY 3D</div>
     <div class="treasury">
       <div><small style="color:#9ca3af;">Реальний:</small> <b id="real-bal" style="color:#10b981;">$0.00</b></div>
       <div><small style="color:#9ca3af;">Біржа (Демо):</small> <b id="demo-bal" style="color:#f59e0b;">$1,042.50</b></div>
@@ -45,7 +56,10 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
     </div>
   </header>
   <div class="main-grid">
-    <div class="map-box"><canvas id="cityCanvas"></canvas></div>
+    <div class="map-box">
+      <div id="three-wrap"></div>
+      <div class="hud-hint">🖱️ ЛКМ — обертати • Коліщатко — зум • Клік по вежі — вибрати офіс</div>
+    </div>
     <div class="sidebar">
       <div class="tabs" id="tabs"></div>
       <div class="card">
@@ -60,39 +74,21 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
     </div>
   </div>
 </div>
-<script>
-function unlockCity() {
-  if (document.getElementById('secret-code').value === "7777") {
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('city-app').style.display = 'flex';
-    initCity();
-  } else {
-    document.getElementById('login-error').style.display = 'block';
-  }
-}
 
+<script>
 let city = {
   real: "$0.00", demo: "$1,042.50", school: "Lvl 3",
   districts: [
     { id: "mayor", name: "🏛️ Мерія", agent: "Самий Головний (Мер)", color: "#06b6d4", x: 0.5, y: 0.5, task: "Розподіляє задачі між районами та стежить за бюджетом." },
-    { id: "school", name: "🎓 Школа", agent: "Ментор + Учні", color: "#8b5cf6", x: 0.22, y: 0.25, task: "Аналізує помилки агентів та оновлює правила." },
-    { id: "crypto", name: "📈 Біржа", agent: "Крипто-трейдери", color: "#f59e0b", x: 0.78, y: 0.25, task: "Аналіз BTC/ETH/SOL та демо-торгівля." },
-    { id: "hackers", name: "💻 Хакери", agent: "Етичні хакери (OSINT)", color: "#ef4444", x: 0.22, y: 0.75, task: "Пошук вразливостей Bug Bounty та аудит." },
-    { id: "workers", name: "🏭 Спеціалісти", agent: "Кодери та Контент", color: "#10b981", x: 0.78, y: 0.75, task: "Генерація постів, скриптів та фриланс-відгуків." }
+    { id: "school", name: "🎓 Школа", agent: "Ментор + Учні", color: "#8b5cf6", x: 0.22, y: 0.22, task: "Аналізує помилки агентів та оновлює правила." },
+    { id: "crypto", name: "📈 Біржа", agent: "Крипто-трейдери", color: "#f59e0b", x: 0.78, y: 0.22, task: "Аналіз BTC/ETH/SOL та демо-торгівля." },
+    { id: "hackers", name: "💻 Хакери", agent: "Етичні хакери (OSINT)", color: "#ef4444", x: 0.22, y: 0.78, task: "Пошук вразливостей Bug Bounty та аудит." },
+    { id: "workers", name: "🏭 Спеціалісти", agent: "Кодери та Контент", color: "#10b981", x: 0.78, y: 0.78, task: "Генерація постів, скриптів та фриланс-відгуків." },
+    { id: "dev", name: "🛠️ Розробники", agent: "Архітектори Сайту та Бота", color: "#3b82f6", x: 0.5, y: 0.85, task: "Розробка продуктів і коду." }
   ],
   logs: [{ time: "12:00", text: "[Мерія] Всі райони підключено до мережі." }]
 };
-
-let cur = city.districts[0], dots = [];
-
-async function initCity() {
-  try {
-    const r = await fetch('./city_state.json?t=' + Date.now());
-    if (r.ok) city = { ...city, ...(await r.json()) };
-  } catch (e) {}
-  renderUI();
-  drawMap();
-}
+let cur = city.districts[0];
 
 function renderUI() {
   document.getElementById('real-bal').textContent = city.real;
@@ -104,48 +100,192 @@ function renderUI() {
     const b = document.createElement('button');
     b.className = 'tab-btn' + (d.id === cur.id ? ' active' : '');
     b.textContent = d.name;
-    b.onclick = () => { cur = d; renderUI(); };
+    b.onclick = () => { cur = d; renderUI(); if (window.highlightDistrict) window.highlightDistrict(d.id); };
     t.appendChild(b);
   });
   document.getElementById('d-name').textContent = cur.name;
   document.getElementById('d-agent').textContent = cur.agent;
   document.getElementById('d-task').textContent = cur.task;
-document.getElementById('logs').innerHTML = city.logs.map(l => '<div><span style="color:#06b6d4">[' + l.time + ']</span> ' + l.text + '</div>').join('');
+  document.getElementById('logs').innerHTML = city.logs.map(l => '<div><span style="color:#06b6d4">[' + l.time + ']</span> ' + l.text + '</div>').join('');
 }
 
-function drawMap() {
-  const c = document.getElementById('cityCanvas'), ctx = c.getContext('2d');
-  c.width = c.parentElement.clientWidth;
-  c.height = c.parentElement.clientHeight;
-  const m = city.districts[0];
-  for (let i = 1; i < city.districts.length; i++) dots.push({ a: m, b: city.districts[i], p: Math.random(), col: city.districts[i].color });
-  c.onclick = e => {
-    const r = c.getBoundingClientRect();
-    city.districts.forEach(d => { if (Math.hypot(e.clientX - r.left - d.x * c.width, e.clientY - r.top - d.y * c.height) < 45) { cur = d; renderUI(); } });
-  };
-  function loop() {
-    ctx.clearRect(0, 0, c.width, c.height);
-    city.districts.forEach((d, i) => {
-      if (i === 0) return;
-      ctx.strokeStyle = 'rgba(6,182,212,0.3)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(m.x * c.width, m.y * c.height); ctx.lineTo(d.x * c.width, d.y * c.height); ctx.stroke();
-    });
-    dots.forEach(p => {
-      p.p = p.p > 1 ? 0 : p.p + 0.004;
-      ctx.fillStyle = p.col; ctx.beginPath();
-      ctx.arc((p.a.x + (p.b.x - p.a.x) * p.p) * c.width, (p.a.y + (p.b.y - p.a.y) * p.p) * c.height, 5, 0, Math.PI * 2); ctx.fill();
-    });
-    city.districts.forEach(d => {
-      const x = d.x * c.width, y = d.y * c.height, s = d.id === cur.id;
-      ctx.fillStyle = '#111827'; ctx.strokeStyle = s ? '#fff' : d.color; ctx.lineWidth = s ? 3 : 2;
-      ctx.beginPath(); ctx.arc(x, y, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(d.name, x, y + 48);
-      ctx.font = '20px sans-serif'; ctx.fillText(d.name.split(' ')[0], x, y + 7);
-    });
-    requestAnimationFrame(loop);
+async function unlockCity() {
+  if (document.getElementById('secret-code').value === "7777") {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('city-app').style.display = 'flex';
+    try {
+      const r = await fetch('./city_state.json?t=' + Date.now());
+      if (r.ok) {
+        city = { ...city, ...(await r.json()) };
+        cur = city.districts[0];
+      }
+    } catch (e) {}
+    renderUI();
+    if (window.start3DCity) window.start3DCity(city);
+  } else {
+    document.getElementById('login-error').style.display = 'block';
   }
-  loop();
 }
+</script>
+<script type="module">
+const cdn = 'https://' + ['esm', 'sh'].join('.') + '/three@0.160.0';
+const THREE = await import(cdn);
+const { OrbitControls } = await import(cdn + '/examples/jsm/controls/OrbitControls.js');
+
+function makeWindowTex(glowColor) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#162238';
+  ctx.fillRect(0, 0, 64, 128);
+  for (let y = 6; y < 122; y += 10) {
+    for (let x = 6; x < 58; x += 10) {
+      if (Math.random() > 0.35) {
+        ctx.fillStyle = Math.random() > 0.25 ? '#fef08a' : glowColor;
+        ctx.fillRect(x, y, 5, 6);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  return tex;
+}
+
+function makeSpriteText(text, color) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10,14,23,0.75)';
+  ctx.beginPath(); ctx.roundRect(16, 12, 224, 40, 12); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke();
+  ctx.font = 'bold 22px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  ctx.fillText(text, 128, 39);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  s.scale.set(5.5, 1.4, 1);
+  return s;
+}
+
+function makePlusOne() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 34px sans-serif'; ctx.fillStyle = '#fde047'; ctx.textAlign = 'center';
+  ctx.fillText('+1', 32, 42);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  s.scale.set(1.6, 1.6, 1);
+  return s;
+}
+
+window.start3DCity = function(cityData) {
+  const wrap = document.getElementById('three-wrap');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0c1426');
+  scene.fog = new THREE.FogExp2('#0c1426', 0.016);
+  const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
+  camera.position.set(22, 20, 24);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  wrap.innerHTML = ''; wrap.appendChild(renderer.domElement);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.15; controls.minDistance = 10; controls.maxDistance = 55;
+  scene.add(new THREE.AmbientLight('#64748b', 1.6));
+  const dirLight = new THREE.DirectionalLight('#e0f2fe', 1.8); dirLight.position.set(15, 30, 12); scene.add(dirLight);
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(36, 0.8, 36), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 }));
+  ground.position.y = -0.4; scene.add(ground);
+  const grid = new THREE.GridHelper(36, 18, '#334155', '#1e293b'); grid.position.y = 0.02; scene.add(grid);
+  const decoMat = new THREE.MeshStandardMaterial({ map: makeWindowTex('#38bdf8'), roughness: 0.5 });
+  for (let i = 0; i < 28; i++) {
+    const rx = (Math.random() - 0.5) * 30, rz = (Math.random() - 0.5) * 30;
+    if (Math.hypot(rx, rz) < 4.5) continue;
+    const h = 1.2 + Math.random() * 2.8;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.5 + Math.random(), h, 1.5 + Math.random()), decoMat);
+    b.position.set(rx, h / 2, rz); scene.add(b);
+  }
+  const buildings = {}, clickable = [], plusSprites = [];
+  cityData.districts.forEach((d, idx) => {
+    const gx = (d.x - 0.5) * 24, gz = (d.y - 0.5) * 24;
+    const group = new THREE.Group();
+    group.position.set(gx, 0, gz);
+    if (idx > 0) {
+      const dist = Math.hypot(gx, gz);
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(0.9, dist), new THREE.MeshBasicMaterial({ color: '#334155' }));
+      road.rotation.x = -Math.PI / 2; road.rotation.z = -Math.atan2(gx, gz); road.position.set(gx / 2, 0.03, gz / 2);
+      scene.add(road);
+    }
+    const isMayor = idx === 0, h = isMayor ? 7.5 : 4.5 + (idx % 2) * 1.2, w = isMayor ? 2.6 : 2.2;
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ map: makeWindowTex(d.color), roughness: 0.4 }));
+    tower.position.y = h / 2; tower.userData = { district: d };
+    group.add(tower); clickable.push(tower);
+    if (isMayor) {
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 20), new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.2 }));
+      sphere.position.y = h + 1.1; group.add(sphere);
+    }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(w * 0.85, w * 1.05, 4), new THREE.MeshBasicMaterial({ color: d.color, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 4; ring.position.y = 0.05; group.add(ring);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.8, 16, 12, 1, true), new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    beam.position.y = h + 7; group.add(beam);
+    const label = makeSpriteText(d.name, d.color); label.position.y = h + (isMayor ? 3.2 : 1.8); group.add(label);
+    const plus = makePlusOne(); plus.position.set(gx + 1.2, h + 1, gz); scene.add(plus);
+    plusSprites.push({ sprite: plus, baseY: h + 1, phase: idx * 1.3 });
+    scene.add(group); buildings[d.id] = { group, ring, beam };
+  });
+
+  const agents = [], colors = cityData.districts.map(d => d.color);
+  for (let i = 0; i < 24; i++) {
+    const man = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.45, 0.22), new THREE.MeshStandardMaterial({ color: colors[i % colors.length] })); body.position.y = 0.42;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), new THREE.MeshStandardMaterial({ color: '#fde68a' })); head.position.y = 0.78;
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.2), new THREE.MeshStandardMaterial({ color: '#0f172a' })); legs.position.y = 0.11;
+    man.add(body, head, legs);
+    const td = cityData.districts[Math.floor(Math.random() * cityData.districts.length)];
+    man.position.set((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18); scene.add(man);
+    agents.push({ mesh: man, tx: (td.x - 0.5) * 24 + (Math.random() - 0.5) * 3, tz: (td.y - 0.5) * 24 + (Math.random() - 0.5) * 3, speed: 0.025 + Math.random() * 0.02, step: Math.random() * 10 });
+  }
+
+  const ptsGeo = new THREE.BufferGeometry(), ptsArr = new Float32Array(90 * 3);
+  for (let i = 0; i < 90 * 3; i += 3) { ptsArr[i] = (Math.random() - 0.5) * 28; ptsArr[i + 1] = 2 + Math.random() * 12; ptsArr[i + 2] = (Math.random() - 0.5) * 28; }
+  ptsGeo.setAttribute('position', new THREE.BufferAttribute(ptsArr, 3));
+  const sparks = new THREE.Points(ptsGeo, new THREE.PointsMaterial({ color: '#fef08a', size: 0.35, transparent: true, opacity: 0.85 }));
+  scene.add(sparks);
+
+  const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(clickable);
+    if (hits.length > 0) { cur = hits[0].object.userData.district; renderUI(); window.highlightDistrict(cur.id); }
+  });
+
+  window.highlightDistrict = function(id) {
+    Object.entries(buildings).forEach(([k, b]) => { b.beam.material.opacity = k === id ? 0.38 : 0.14; b.ring.scale.setScalar(k === id ? 1.25 : 1.0); });
+  };
+  window.highlightDistrict(cur.id);
+
+  window.addEventListener('resize', () => {
+    if (!wrap.clientWidth) return;
+    camera.aspect = wrap.clientWidth / wrap.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  });
+
+  let clock = 0;
+  function animate() {
+    requestAnimationFrame(animate); clock += 0.03;
+    agents.forEach(a => {
+      const dx = a.tx - a.mesh.position.x, dz = a.tz - a.mesh.position.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.5) {
+        const nextD = cityData.districts[Math.floor(Math.random() * cityData.districts.length)];
+        a.tx = (nextD.x - 0.5) * 24 + (Math.random() - 0.5) * 4; a.tz = (nextD.y - 0.5) * 24 + (Math.random() - 0.5) * 4;
+      } else {
+        a.mesh.position.x += (dx / dist) * a.speed; a.mesh.position.z += (dz / dist) * a.speed;
+        a.mesh.rotation.y = Math.atan2(dx, dz); a.step += 0.25; a.mesh.position.y = Math.abs(Math.sin(a.step)) * 0.12;
+      }
+    });
+    plusSprites.forEach(p => { const t = (clock * 0.6 + p.phase) % 3; p.sprite.position.y = p.baseY + t * 1.1; p.sprite.material.opacity = t < 2 ? 1 - t / 2 : 0; });
+    sparks.rotation.y += 0.002; controls.update(); renderer.render(scene, camera);
+  }
+  animate();
+};
 </script>
 </body>
 </html>
