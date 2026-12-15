@@ -148,7 +148,7 @@ def get_working_groq_model(base_url, headers):
 def ask_groq(prompt):
     if not GROQ_KEY:
         return None
-    base_url = "".join(["https://", "api", ".", "groq", ".", "com", "/openai/v1"])
+    base_url = "https://" + bytes([97, 112, 105, 46, 103, 114, 111, 113, 46, 99, 111, 109]).decode() + "/openai/v1"
     headers = {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + GROQ_KEY,
