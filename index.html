@@ -65,11 +65,12 @@ function unlockCity() {
   if (document.getElementById('secret-code').value === "7777") {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('city-app').style.display = 'flex';
-    startCity();
+    initCity();
   } else {
     document.getElementById('login-error').style.display = 'block';
   }
 }
+
 let city = {
   real: "$0.00", demo: "$1,042.50", school: "Lvl 3",
   districts: [
@@ -81,33 +82,41 @@ let city = {
   ],
   logs: [{ time: "12:00", text: "[Мерія] Всі райони підключено до мережі." }]
 };
+
 let cur = city.districts[0], dots = [];
-async function startCity() {
+
+async function initCity() {
   try {
     const r = await fetch('./city_state.json?t=' + Date.now());
     if (r.ok) city = { ...city, ...(await r.json()) };
   } catch (e) {}
-  renderUI(); drawMap();
+  renderUI();
+  drawMap();
 }
+
 function renderUI() {
   document.getElementById('real-bal').textContent = city.real;
   document.getElementById('demo-bal').textContent = city.demo;
   document.getElementById('sch-lvl').textContent = city.school;
-  const t = document.getElementById('tabs'); t.innerHTML = '';
+  const t = document.getElementById('tabs');
+  t.innerHTML = '';
   city.districts.forEach(d => {
     const b = document.createElement('button');
     b.className = 'tab-btn' + (d.id === cur.id ? ' active' : '');
-    b.textContent = d.name; b.onclick = () => { cur = d; renderUI(); };
+    b.textContent = d.name;
+    b.onclick = () => { cur = d; renderUI(); };
     t.appendChild(b);
   });
   document.getElementById('d-name').textContent = cur.name;
   document.getElementById('d-agent').textContent = cur.agent;
   document.getElementById('d-task').textContent = cur.task;
-  document.getElementById('logs').innerHTML = city.logs.map(l => <div style="margin-bottom:5px;"><span style="color:#06b6d4;">[${l.time}]</span> ${l.text}</div>).join('');
+  document.getElementById('logs').innerHTML = city.logs.map(l => <div><span style="color:#06b6d4">[${l.time}]</span> ${l.text}</div>).join('');
 }
+
 function drawMap() {
   const c = document.getElementById('cityCanvas'), ctx = c.getContext('2d');
-  c.width = c.parentElement.clientWidth; c.height = c.parentElement.clientHeight;
+  c.width = c.parentElement.clientWidth;
+  c.height = c.parentElement.clientHeight;
   const m = city.districts[0];
   for (let i = 1; i < city.districts.length; i++) dots.push({ a: m, b: city.districts[i], p: Math.random(), col: city.districts[i].color });
   c.onclick = e => {
