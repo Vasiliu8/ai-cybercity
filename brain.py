@@ -5,6 +5,25 @@ API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
 
+def load_rules():
+    try:
+        with open("rules.txt", "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except:
+        return "1. Розвивати місто та виконувати накази Архітектора."
+
+def save_new_rule(new_rule, existing_rules):
+    if not new_rule or "зайняті" in new_rule or "Оновлюю правила" in new_rule:
+        return
+    clean_rule = new_rule.replace("Школа:", "").strip()
+    if len(clean_rule) > 10 and clean_rule not in existing_rules:
+        try:
+            with open("rules.txt", "a", encoding="utf-8") as f:
+                stamp = datetime.now().strftime("%d.%m %H:%M")
+                f.write(f"\n- [{stamp}] {clean_rule}")
+        except:
+            pass
+
 def get_last_order():
     if not TG_TOKEN or not TG_CHAT:
         return ""
@@ -41,6 +60,7 @@ def get_btc_price():
         return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
+
 def get_working_model():
     try:
         host = "generativelanguage" + ".googleapis.com"
@@ -56,20 +76,22 @@ def get_working_model():
         pass
     return "models/gemini-3-flash-preview"
 
-def ask_city_council(btc, order):
+def ask_city_council(btc, order, current_rules):
     if not API_KEY:
         return {}
     host = "generativelanguage" + ".googleapis.com"
     candidates = [get_working_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
-    order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна заробітку."
+    order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
-        f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). {order_txt} "
+        f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
+        f"ДІЮЧІ ЗАКОНИ ШКОЛИ (враховуй їх і не дублюй):\n{current_rules}\n\n"
         "Відповідай ТІЛЬКИ валідним JSON українською без markdown: "
         '{"mayor":"Мер: як розподілив задачу (1 речення)",'
         '"trader":"Трейдер: аналіз BTC/демо-угода (1 речення)",'
         '"hacker":"Хакер: перевірка безпеки/Bug Bounty (1 речення)",'
-        '"worker":"Спеціаліст: готовий продукт/пост/код по наказу (2-3 речення)",'
-        '"school":"Школа: новий висновок/правило (1 речення)"}'
+        '"worker":"Спеціаліст: готовий продукт/пост по наказу (2-3 речення)",'
+        '"dev":"Розробник: конкретна ідея або фіча для покращення сайту чи Telegram-бота (1-2 речення)",'
+        '"school":"Школа: новий корисний висновок/правило для запису в памʼять (1 речення)"}'
     )
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     last_err = "503"
@@ -86,7 +108,7 @@ def ask_city_council(btc, order):
             last_err = str(e)[:55]
             time.sleep(3)
     err = "Сервери AI зайняті: " + last_err
-    return {"mayor": err, "trader": err, "hacker": err, "worker": err, "school": err}
+    return {"mayor": err, "trader": err, "hacker": err, "worker": err, "dev": err, "school": err}
 
 old_logs = []
 try:
@@ -98,32 +120,38 @@ except:
 btc = get_btc_price()
 now = datetime.now().strftime("%H:%M")
 order = get_last_order()
-ideas = ask_city_council(btc, order)
+current_rules = load_rules()
+ideas = ask_city_council(btc, order, current_rules)
 
 mayor = ideas.get("mayor", "Координую роботу.")
 trader = ideas.get("trader", "Аналізую графік.")
 hacker = ideas.get("hacker", "Перевіряю вразливості.")
 worker = ideas.get("worker", "Готую контент.")
+dev = ideas.get("dev", "Проєктую оновлення сайту та бота.")
 school = ideas.get("school", "Оновлюю правила.")
+
+save_new_rule(school, current_rules)
 
 new_logs = [
     {"time": now, "text": "[Мерія] " + mayor},
     {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
     {"time": now, "text": "[Хакери] " + hacker},
     {"time": now, "text": "[Спеціалісти] " + worker},
+    {"time": now, "text": "[Розробники] " + dev},
     {"time": now, "text": "[Школа] " + school}
 ]
 
 state = {
     "real": "$0.00",
     "demo": f"${round(1042.50 + (btc % 50), 2)}",
-    "school": "Lvl 4 (Активна)",
+    "school": "Lvl 5 (Автономна)",
     "districts": [
         {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
-        {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.25, "task": school},
-        {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.25, "task": trader},
-        {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.75, "task": hacker},
-        {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Кодери та Контент", "color": "#10b981", "x": 0.78, "y": 0.75, "task": worker}
+        {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": school},
+        {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.22, "task": trader},
+        {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "task": hacker},
+        {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Контент та Аналітика", "color": "#10b981", "x": 0.78, "y": 0.78, "task": worker},
+        {"id": "dev", "name": "🛠️ Розробники", "agent": "Архітектори Сайту та Бота", "color": "#3b82f6", "x": 0.5, "y": 0.85, "task": dev}
     ],
     "logs": (new_logs + old_logs)[:40]
 }
@@ -134,7 +162,7 @@ with open("city_state.json", "w", encoding="utf-8") as f:
 report = f"🏙️ Звіт AI CyberCity ({now}) | BTC: ${btc}\n"
 if order:
     report += f"📌 Наказ: {order}\n\n"
-report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🎓 Школа: {school}"
+report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
 tg_status = send_tg(report)
 state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
 with open("city_state.json", "w", encoding="utf-8") as f:
