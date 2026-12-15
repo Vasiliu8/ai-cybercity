@@ -110,7 +110,7 @@ function renderUI() {
   document.getElementById('d-name').textContent = cur.name;
   document.getElementById('d-agent').textContent = cur.agent;
   document.getElementById('d-task').textContent = cur.task;
-  document.getElementById('logs').innerHTML = city.logs.map(l => <div><span style="color:#06b6d4">[${l.time}]</span> ${l.text}</div>).join('');
+document.getElementById('logs').innerHTML = city.logs.map(l => '<div><span style="color:#06b6d4">[' + l.time + ']</span> ' + l.text + '</div>').join('');
 }
 
 function drawMap() {
