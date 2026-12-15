@@ -5,8 +5,8 @@ API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 def ask_ai(prompt):
     if not API_KEY:
-        return "Очікую підключення GEMINI_API_KEY."
-    url = f"https://googleapis.com{API_KEY}"
+        return "Очікую GEMINI_API_KEY."
+    url = "https://googleapis.com" + API_KEY
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
     try:
@@ -14,7 +14,7 @@ def ask_ai(prompt):
             res = json.loads(resp.read().decode("utf-8"))
             return res["candidates"][0]["content"]["parts"][0]["text"].strip()[:180]
     except Exception as e:
-        return f"Пауза API: {str(e)[:60]}"
+        return "Пауза API: " + str(e)[:60]
 
 def get_btc_price():
     try:
@@ -22,32 +22,33 @@ def get_btc_price():
         return round(float(json.loads(req.read().decode())["price"]), 2)
     except:
         return 95000.0
-      btc = get_btc_price()
+
+btc = get_btc_price()
 now = datetime.now().strftime("%H:%M")
 
-mayor_thought = ask_ai("Ти Мер AI-міста. Дай короткий наказ на 1 речення українською для трейдерів, хакерів і копірайтерів щодо заробітку.")
-trader_thought = ask_ai(f"Ти крипто-трейдер. Зараз ціна BTC = ${btc}. Дай короткий торговий висновок на 1 речення українською.")
-hacker_thought = ask_ai("Ти етичний хакер (Bug Bounty). Назви 1 актуальний напрямок пошуку багів у веб3 або сайтах (1 речення українською).")
-worker_thought = ask_ai("Ти спеціаліст-фрілансер. Придумай 1 ідею для швидкого заробітку на контенті чи ботах сьогодні (1 речення українською).")
-school_thought = ask_ai("Ти Ментор AI-школи. Сформулюй 1 правило, щоб інші агенти не робили помилок (1 речення українською).")
+mayor = ask_ai("Ти Мер AI-міста. Дай короткий наказ на 1 речення українською для трейдерів, хакерів і копірайтерів щодо заробітку.")
+trader = ask_ai(f"Ти крипто-трейдер. Зараз ціна BTC = ${btc}. Дай короткий торговий висновок на 1 речення українською.")
+hacker = ask_ai("Ти етичний хакер (Bug Bounty). Назви 1 актуальний напрямок пошуку багів у веб3 або сайтах (1 речення українською).")
+worker = ask_ai("Ти спеціаліст-фрілансер. Придумай 1 ідею для швидкого заробітку на контенті чи ботах сьогодні (1 речення українською).")
+school = ask_ai("Ти Ментор AI-школи. Сформулюй 1 правило, щоб інші агенти не робили помилок (1 речення українською).")
 
 state = {
     "real": "$0.00",
     "demo": f"${round(1042.50 + (btc % 50), 2)}",
     "school": "Lvl 4 (Активна)",
     "districts": [
-        {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor_thought},
-        {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.25, "task": school_thought},
-        {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.25, "task": trader_thought},
-        {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.75, "task": hacker_thought},
-        {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Кодери та Контент", "color": "#10b981", "x": 0.78, "y": 0.75, "task": worker_thought}
+        {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
+        {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.25, "task": school},
+        {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.25, "task": trader},
+        {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.75, "task": hacker},
+        {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Кодери та Контент", "color": "#10b981", "x": 0.78, "y": 0.75, "task": worker}
     ],
     "logs": [
-        {"time": now, "text": f"[Мерія] {mayor_thought}"},
-        {"time": now, "text": f"[Біржа] BTC: ${btc}. {trader_thought}"},
-        {"time": now, "text": f"[Хакери] {hacker_thought}"},
-        {"time": now, "text": f"[Спеціалісти] {worker_thought}"},
-        {"time": now, "text": f"[Школа] {school_thought}"}
+        {"time": now, "text": "[Мерія] " + mayor},
+        {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
+        {"time": now, "text": "[Хакери] " + hacker},
+        {"time": now, "text": "[Спеціалісти] " + worker},
+        {"time": now, "text": "[Школа] " + school}
     ]
 }
 
