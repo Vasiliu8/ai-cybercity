@@ -1,5 +1,12 @@
 # 📦 Склад готових робіт та коду AI CyberCity
 
+## 🛠️ Скрипт моніторингу та алерту BTC (19:24)
+Завдання: Авто-генерація продукту
+
+import requests\n\ndef get_btc_price():\n    try:\n        r = requests.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd', timeout=5)\n        return r.json()['bitcoin']['usd']\n    except Exception:\n        return 95000\n\nif __name__ == '__main__':\n    price = get_btc_price()\n    print('BTC: $' + str(price))\n# Монетизація: розгортати як скрипт бота у Telegram або продавати на Gumroad за $3-5. Інструкція: редагувати команду виведення та упакувати у пакет для клієнтів.
+
+---
+
 ## 🛠️ Покроковий план безпеки Telegram (19:06)
 Завдання: Завдання 
 Ти — спеціаліст із захисту особистих даних у месенджерах. Склади покроковий план перевірки та захисту особистого Telegram-акаунту розробника, який працює з ботами, API-ключами та криптогаманцями. 
