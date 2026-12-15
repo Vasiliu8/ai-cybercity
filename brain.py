@@ -1,7 +1,7 @@
 import os, json, urllib.request
 from datetime import datetime
 
-API_KEY = os.environ.get("GEMINI_API_KEY", "")
+API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 def get_btc_price():
     try:
@@ -31,7 +31,7 @@ def ask_city_council(btc):
         return {}
     model_name = get_working_model()
     host = "generativelanguage" + ".googleapis.com"
-    url = "https://" + host + "/v1beta/" + model_name + ":generateContent?key=" + API_KEY
+    url = "https://" + host + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + API_KEY
     prompt = (
         f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). Напиши конкретний звіт дій за зміну 'від А до Я' українською. "
         "Відповідай ТІЛЬКИ валідним JSON без markdown: "
