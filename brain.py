@@ -120,31 +120,59 @@ def generate_full_site(topic):
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}". '
         'Вимоги: '
         '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі. '
-        '2. Реалізуй 3 повноцінні сторінки (Головна, Послуги/Продукти, Про нас/Контакти) з миттєвим перемиканням без перезавантаження (через JS-вкладки). '
+        '2. Реалізуй 3 повноцінні сторінки з миттєвим перемиканням без перезавантаження (через JS-вкладки). '
         '3. Додай гарний сучасний дизайн, анімації, адаптивність та інтерактивні елементи. '
         '4. Пиши код повністю від А до Я, без скорочень чи коментарів типу "// тут ваш код". '
         '5. Поверни ТІЛЬКИ чистий HTML-код, починаючи з <!DOCTYPE html> і закінчуючи </html>. Без жодних пояснень чи markdown-тегів.'
     )
 
-    if API_KEY:
-        g_url = "https://" + "".join(["generativelanguage", ".googleapis", ".com/v1beta/"])
+    ticks = chr(96) * 3
+    def extract_html(raw_text):
+        t = raw_text.replace(ticks + "html", "").replace(ticks, "").strip()
+        s = t.lower().find("<!doctype")
+        if s == -1: s = t.lower().find("<html")
+        e = t.lower().rfind("</html>")
+        if s != -1 and e != -1:
+            return t[s:e+7]
+        return t if "<html" in t.lower() else None
+
+    # 1. Спочатку пробуємо через OpenRouter (він уже підтвердив стабільну роботу!)
+    if OR_KEY:
+        or_url = "https://" + ".".join(["openrouter", "ai"]) + "/api/v1/chat/completions"
         try:
             r = req_json(
-                f"{g_url}models/gemini-2.5-flash:generateContent?key={API_KEY}",
+                or_url,
                 {
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"maxOutputTokens": 8192}
+                    "model": "openrouter/free",
+                    "max_tokens": 16000,
+                    "messages": [{"role": "user", "content": prompt}]
                 },
-                {"Content-Type": "application/json"},
-                60
+                {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
+                90
             )
-            html = r["candidates"][0]["content"]["parts"][0]["text"]
-            ticks = chr(96) * 3
-            html = html.replace(ticks + "html", "").replace(ticks, "").strip()
-            if "<html" in html.lower():
-                return html
+            html = extract_html(r["choices"][0]["message"]["content"])
+            if html: return html
         except Exception as e:
-            print(f"Помилка генерації сайту: {e}")
+            print(f"OpenRouter сайт помилка: {e}")
+
+    # 2. Резервний Gemini
+    if API_KEY:
+        g_url = "https://" + "".join(["generativelanguage", ".", "googleapis", ".", "com"]) + "/v1beta/"
+        for m in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
+            try:
+                r = req_json(
+                    f"{g_url}{m}:generateContent?key={API_KEY}",
+                    {
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"maxOutputTokens": 16000}
+                    },
+                    {"Content-Type": "application/json"},
+                    90
+                )
+                html = extract_html(r["candidates"][0]["content"]["parts"][0]["text"])
+                if html: return html
+            except Exception as e:
+                print(f"Gemini [{m}] сайт помилка: {e}")
     return None
     # Живий курс BTC
 btc = 95000.0
