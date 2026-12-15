@@ -90,7 +90,7 @@ except: pass
 tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
 order = ""
 try:
-    for u in reversed(req_json(f"{tg_base}/getUpdates?limit=10", timeout=10).get("result", [])):
+    for u in reversed(req_json(f"{tg_base}/getUpdates?offset=-1&limit=5", timeout=10).get("result", [])):
         m = u.get("message", {})
         if str(m.get("chat", {}).get("id")) == TG_CHAT and m.get("text") and not m["text"].startswith("/"):
             order = m["text"].strip(); break
