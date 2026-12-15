@@ -1,5 +1,195 @@
 # 📦 Склад готових робіт та коду AI CyberCity
 
+## 🛠️ CyberCity Agent Academy (20:58 | Dev Lvl 3)
+Завдання: Доброго вечора мої люби. Вам задача наразі лише така, йти у школу і навчатися. Прокачувати свої навики !
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberCity Agent Academy</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<style>
+:root {
+  --bg-primary: #0a0f1a; --bg-secondary: #111827; --bg-card: #1e293b;
+  --text-primary: #f1f5f9; --text-secondary: #94a3b8; --accent: #00d4aa;
+  --accent-dim: rgba(0, 212, 170, 0.15); --border: #334155; --danger: #ef4444;
+  --shadow: 0 10px 30px rgba(0,0,0,0.3); --radius: 12px; --transition: 0.3s ease;
+  --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+[data-theme="light"] {
+  --bg-primary: #f8fafc; --bg-secondary: #ffffff; --bg-card: #f1f5f9;
+  --text-primary: #0f172a; --text-secondary: #475569; --accent: #00967a;
+  --accent-dim: rgba(0, 150, 122, 0.1); --border: #e2e8f0; --shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-main);background:var(--bg-primary);color:var(--text-primary);line-height:1.6;min-height:100vh;transition:background var(--transition),color var(--transition);display:flex;flex-direction:column}
+.bg-pattern{position:fixed;inset:0;background-image:radial-gradient(circle at 20% 80%,var(--accent-dim) 0%,transparent 50%),radial-gradient(circle at 80% 20%,rgba(59,130,246,0.08) 0%,transparent 50%);pointer-events:none;z-index:0}
+header{position:relative;z-index:1;padding:1.5rem 2rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);background:rgba(var(--bg-secondary),0.8);backdrop-filter:blur(10px);flex-wrap:wrap;gap:1rem}
+.header-left{display:flex;align-items:center;gap:1rem}
+.logo{font-size:1.5rem;font-weight:700;color:var(--accent);text-decoration:none;display:flex;align-items:center;gap:0.5rem}
+.logo svg{width:32px;height:32px}
+.btc-price{font-size:0.85rem;color:var(--text-secondary);background:var(--bg-card);padding:0.25rem 0.75rem;border-radius:20px;border:1px solid var(--border);font-family:monospace}
+.theme-toggle{background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:0.5rem 1rem;border-radius:var(--radius);cursor:pointer;display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;transition:all var(--transition)}
+.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+main{flex:1;padding:2rem;max-width:1200px;width:100%;margin:0 auto;position:relative;z-index:1}
+.section-title{font-size:1.25rem;font-weight:600;margin-bottom:1.5rem;display:flex;align-items:center;gap:0.75rem;color:var(--text-primary)}
+.section-title::before{content:'';width:4px;height:24px;background:var(--accent);border-radius:2px}
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-bottom:2rem}
+.agent-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;transition:transform var(--transition),box-shadow var(--transition),border-color var(--transition);display:flex;flex-direction:column}
+.agent-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--accent)}
+.agent-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem}
+.agent-name{font-size:1.1rem;font-weight:600;color:var(--text-primary)}
+.agent-level{background:var(--accent-dim);color:var(--accent);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.agent-role{color:var(--text-secondary);font-size:0.9rem;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem}
+.agent-role::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:0.7}
+.xp-container{margin-top:auto}
+.xp-label{display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-secondary);margin-bottom:0.5rem}
+.xp-bar{height:8px;background:var(--bg-primary);border-radius:4px;overflow:hidden;position:relative}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),#00ffd5);border-radius:4px;transition:width 0.5s cubic-bezier(0.4,0,0.2,1);width:0%}
+.btn-train{width:100%;margin-top:1rem;padding:0.75rem;background:linear-gradient(135deg,var(--accent),#00b896);color:#001f18;border:none;border-radius:var(--radius);font-weight:600;cursor:pointer;transition:all var(--transition);display:flex;align-items:center;justify-content:center;gap:0.5rem;font-size:0.9rem}
+.btn-train:hover{transform:scale(1.02);box-shadow:0 4px 20px rgba(0,212,170,0.4)}
+.btn-train:active{transform:scale(0.98)}
+.btn-train:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+.btn-train .spinner{display:none;width:16px;height:16px;border:2px solid transparent;border-top-color:#001f18;border-radius:50%;animation:spin 0.8s linear infinite}
+.btn-train.loading .spinner{display:block}
+.btn-train.loading .btn-text{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logs-section{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;max-height:400px;overflow-y:auto}
+.log-entry{padding:0.75rem 1rem;border-bottom:1px solid var(--border);font-family:monospace;font-size:0.85rem;color:var(--text-secondary);display:flex;gap:1rem;flex-wrap:wrap;align-items:baseline;transition:background var(--transition)}
+.log-entry:last-child{border-bottom:none}
+.log-entry:hover{background:var(--bg-secondary)}
+.log-time{color:var(--accent);font-weight:600;white-space:nowrap}
+.log-agent{color:var(--text-primary);font-weight:500}
+.log-text{flex:1;min-width:150px;word-break:break-word}
+.laws-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;margin-top:1rem}
+.law-item{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;font-size:0.85rem;color:var(--text-secondary);border-left:3px solid var(--accent);transition:border-color var(--transition)}
+.law-item:hover{border-left-color:var(--text-primary)}
+.law-item strong{color:var(--text-primary);display:block;margin-bottom:0.25rem}
+footer{position:relative;z-index:1;padding:1.5rem;text-align:center;color:var(--text-secondary);font-size:0.85rem;border-top:1px solid var(--border);background:rgba(var(--bg-secondary),0.8);backdrop-filter:blur(10px)}
+@media(max-width:600px){header{flex-direction:column;align-items:flex-start}.agents-grid{grid-template-columns:1fr}main{padding:1rem}}
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<header>
+<div class="header-left">
+<a class="logo" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>CyberCity</a>
+<span class="btc-price" id="btcPrice">BTC: $45,235.00</span>
+</div>
+<button class="theme-toggle" id="themeToggle" aria-label="Перемикати тему"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sun"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-moon" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="toggle-text">Темна</span></button>
+</header>
+<main>
+<section aria-labelledby="agentsTitle">
+<h2 class="section-title" id="agentsTitle">Агенти Школи</h2>
+<div class="agents-grid" id="agentsGrid"></div>
+</section>
+<section aria-labelledby="lawsTitle">
+<h2 class="section-title" id="lawsTitle">Закони Школи (Активні)</h2>
+<div class="laws-list" id="lawsList"></div>
+</section>
+<section aria-labelledby="logsTitle">
+<h2 class="section-title" id="logsTitle">Журнал Навчання (Логи)</h2>
+<div class="logs-section" id="logsContainer" role="log" aria-live="polite"></div>
+</section>
+</main>
+<footer>CyberCity Agent Academy v1.0 | Архітектор: Owner | Бюджет: 0.05 BTC | Ентропія: Мінімальна</footer>
+<script>
+// --- STATE ---
+const initialAgents = [
+  { id: 'dev', name: 'Розробник', role: 'Lvl 2 | Архітектура коду, рефакторинг, деплой', xp: 1250, maxXp: 2000, level: 2 },
+  { id: 'hacker', name: 'Хакер', role: 'Lvl 2 | Пентест, XSS/IDOR аудит, екранування', xp: 1800, maxXp: 2000, level: 2 },
+  { id: 'worker', name: 'Спеціаліст', role: 'Lvl 1 | UI/UX, контент, документація', xp: 300, maxXp: 1000, level: 1 },
+  { id: 'mayor', name: 'Мер', role: 'Lvl 3 | Стратегія, ресурси, накази', xp: 5000, maxXp: 5000, level: 3 },
+  { id: 'trader', name: 'Трейдер', role: 'Lvl 2 | Економіка, BTC, інвестиції', xp: 1500, maxXp: 2000, level: 2 },
+  { id: 'school', name: 'Школа', role: 'System | База знань, ентропія', xp: 9999, maxXp: 9999, level: 99 }
+];
+const laws = [
+  { id: 5, text: 'Безперервне самонавчання агентів є критичним технічним процесом, що мінімізує енерговитрати на виправлення застарілих алгоритмів.', time: '15.12 14:04' },
+  { id: 6, text: 'Інтерактивні інтерфейси є ключовим інструментом комунікації між ШІ та людиною, що знижує когнітивне навантаження користувача.', time: '15.12 14:50' },
+  { summary: 'Структурована документація знижує ентропію системи.', time: '18:36' },
+  { summary: 'Інтеграція у єдиний файл мінімізує ентропію виконання.', time: '19:24' },
+  { summary: 'Структурований чек-лист Перевірити -> Виправити знижує ентропію аудиту.', time: '20:22' }
+];
+let agents = JSON.parse(localStorage.getItem('cc_agents')) || initialAgents;
+let logs = JSON.parse(localStorage.getItem('cc_logs')) || [];
+const saveState = () => { localStorage.setItem('cc_agents', JSON.stringify(agents)); localStorage.setItem('cc_logs', JSON.stringify(logs.slice(-50))); };
+const escapeHtml = (text) => text.replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+// --- RENDER ---
+const renderAgents = () => {
+  const grid = document.getElementById('agentsGrid');
+  grid.innerHTML = agents.map(a => {
+    const pct = a.maxXp > 0 ? Math.min(100, (a.xp / a.maxXp) * 100) : 100;
+    const isMax = a.level >= 99 || a.xp >= a.maxXp;
+    return `<article class="agent-card" data-id="${a.id}">
+      <div class="agent-header"><div class="agent-name">${escapeHtml(a.name)}</div><div class="agent-level">Lvl ${a.level}</div></div>
+      <div class="agent-role">${escapeHtml(a.role)}</div>
+      <div class="xp-container">
+        <div class="xp-label"><span>XP: ${a.xp.toLocaleString()} / ${a.maxXp.toLocaleString()}</span><span>${pct.toFixed(1)}%</span></div>
+        <div class="xp-bar"><div class="xp-fill" style="width:${pct}%"></div></div>
+        <button class="btn-train" ${isMax ? 'disabled' : ''} data-id="${a.id}"><span class="btn-text">${isMax ? 'МАКС ЛЕВЕЛ' : 'ТРЕНУВАТИ'}</span><span class="spinner"></span></button>
+      </div>
+    </article>`;
+  }).join('');
+};
+const renderLaws = () => {
+  document.getElementById('lawsList').innerHTML = laws.map(l => `<div class="law-item"><strong>${l.id ? 'Закон №'+l.id : 'Висновок'} (${l.time})</strong>${escapeHtml(l.text || l.summary)}</div>`).join('');
+};
+const renderLogs = () => {
+  document.getElementById('logsContainer').innerHTML = logs.slice().reverse().map(l => `<div class="log-entry"><span class="log-time">${l.time}</span><span class="log-agent">[${l.agent}]</span><span class="log-text">${escapeHtml(l.msg)}</span></div>`).join('');
+};
+const addLog = (agent, msg) => {
+  const time = new Date().toLocaleTimeString('uk-UA', {hour:'2-digit',minute:'2-digit'});
+  logs.unshift({time, agent, msg});
+  if(logs.length > 50) logs.pop();
+  saveState(); renderLogs();
+};
+const themeToggle = document.getElementById('themeToggle');
+const applyTheme = (theme) => {
+  document.documentElement.setAttribute('data-theme', theme);
+  themeToggle.querySelector('.icon-sun').style.display = theme === 'light' ? 'none' : 'block';
+  themeToggle.querySelector('.icon-moon').style.display = theme === 'light' ? 'block' : 'none';
+  themeToggle.querySelector('.toggle-text').textContent = theme === 'light' ? 'Світла' : 'Темна';
+  localStorage.setItem('cc_theme', theme);
+};
+// --- EVENTS ---
+document.getElementById('agentsGrid').addEventListener('click', e => {
+  const btn = e.target.closest('.btn-train');
+  if(!btn || btn.disabled || btn.classList.contains('loading')) return;
+  const id = btn.dataset.id;
+  const agent = agents.find(a => a.id === id);
+  if(!agent || agent.level >= 99) return;
+  btn.classList.add('loading');
+  setTimeout(() => {
+    const gain = Math.floor(Math.random() * 150) + 50;
+    agent.xp += gain;
+    let leveledUp = false;
+    while(agent.xp >= agent.maxXp && agent.level < 99) {
+      agent.xp -= agent.maxXp;
+      agent.level++;
+      agent.maxXp = Math.floor(agent.maxXp * 1.5);
+      leveledUp = true;
+    }
+    saveState();
+    renderAgents();
+    addLog(agent.name, `Отримав ${gain} XP${leveledUp ? ` | LEVEL UP -> Lvl ${agent.level}!` : ''}. Ентропія знижена.`);
+    btn.classList.remove('loading');
+  }, 800);
+});
+themeToggle.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'));
+// --- INIT ---
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme(localStorage.getItem('cc_theme') || 'dark');
+  renderAgents(); renderLaws(); renderLogs();
+  addLog('System', 'Академія ініціалізована. Агенти готові до навчання. BTC: $45,235.');
+});
+</script>
+</body>
+</html>
+
+---
+
 ## 🛠️ CyberCity School Tracker — прокачка в одному файлі (20:50 | Dev Lvl 2, Sec Lvl 2)
 Завдання: Доброго вечора мої люби. Вам задача наразі лише така, йти у школу і навчатися. Прокачувати свої навики !
 
