@@ -112,37 +112,44 @@ def parse_ai_json(raw_txt):
         txt = txt[3:]
     if txt.endswith(ticks):
         txt = txt[:-3]
+    start = txt.find("{")
+    end = txt.rfind("}")
+    if start != -1 and end != -1:
+        txt = txt[start:end+1]
     return json.loads(txt.strip(), strict=False)
 
 def get_working_gemini_model():
     try:
-        host = "generativelanguage" + ".googleapis.com"
+        host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
         m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
         req = urllib.request.urlopen(m_url, timeout=15)
         models = json.loads(req.read().decode()).get("models", [])
         for m in models:
             name = m.get("name", "")
             methods = m.get("supportedGenerationMethods", [])
-            if "generateContent" in methods and "flash" in name and "audio" not in name and "image" not in name:
+            if "generateContent" in methods and "flash" in name and "audio" not in name and "image" not in name and "tts" not in name:
                 return name
     except:
         pass
-    return "models/gemini-2.5-flash"
+    return "models/gemini-3-flash-preview"
 
 def ask_groq(prompt):
     if not GROQ_KEY:
         return None
-    g_host = "api." + "groq.com"
-    url = "https://" + g_host + "/openai/v1/chat/completions"
+    parts = ["https://", "api", ".", "groq", ".", "com", "/openai/v1/chat/completions"]
+    url = "".join(parts)
     payload = {
         "model": "llama-3.3-70b-versatile",
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [
+            {"role": "system", "content": "You output ONLY valid JSON objects without any extra text."},
+            {"role": "user", "content": prompt}
+        ],
         "temperature": 0.6
     }
     data = json.dumps(payload).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {GROQ_KEY}",
+        "Authorization": "Bearer " + GROQ_KEY,
         "User-Agent": "Mozilla/5.0"
     }
     try:
@@ -158,8 +165,8 @@ def ask_groq(prompt):
         return None
 
 def ask_city_council(btc, order, current_rules, news):
-    host = "generativelanguage" + ".googleapis.com"
-    candidates = [get_working_gemini_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
+    host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
+    candidates = [get_working_gemini_model(), "models/gemini-3-flash-preview"]
     order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
         f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
