@@ -101,7 +101,7 @@ def ask_city_council(btc, order, current_rules):
     candidates = [get_working_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
     order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
-        f"Ти 6 AI-агентів кібер-міста (BTC=\${btc}). {order_txt}\n"
+        f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
         f"ДІЮЧІ ЗАКОНИ ШКОЛИ:\n{current_rules}\n\n"
         "Якщо наказ стосується створення сайту, коду, бота, дизайну або великого тексту — Розробники або Спеціалісти ПОВИННІ написати повний, готовий до використання код (HTML/CSS/JS або Python) чи детальний документ у полі 'warehouse_code'. Якщо наказу на код немає, залиш 'warehouse_code' порожнім.\n"
         "Відповідай ТІЛЬКИ валідним JSON українською без зовнішніх markdown-тегів: "
@@ -116,6 +116,7 @@ def ask_city_council(btc, order, current_rules):
     )
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     last_err = "503"
+    ticks = chr(96) * 3
     for m_name in dict.fromkeys(candidates):
         url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -123,12 +124,11 @@ def ask_city_council(btc, order, current_rules):
             with urllib.request.urlopen(req, timeout=45) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
                 txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-                if txt.startswith("
+                if txt.startswith(ticks + "json"):
                     txt = txt[7:]
-                if txt.startswith("
-"):
+                if txt.startswith(ticks):
                     txt = txt[3:]
-                if txt.endswith("`"):
+                if txt.endswith(ticks):
                     txt = txt[:-3]
                 return json.loads(txt.strip(), strict=False)
         except Exception as e:
