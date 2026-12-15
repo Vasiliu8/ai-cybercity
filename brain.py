@@ -263,7 +263,7 @@ if ideas:
     state = {
     "time": now,
     "btc": round(btc, 2),
-    "fng": fng,
+    "fng": fng_val,
     "weather": weather,
     "active_routes": active_routes,
     "districts": [
