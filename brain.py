@@ -92,6 +92,9 @@ if ideas:
     tg_st = "TG: надіслано!"
     try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
     except Exception as e: tg_st = f"TG помилка: {str(e)[:40]}"
+    if saved:
+        try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
+        except: pass
     logs.insert(0, {"time": now, "text": f"[Зв'язок] {tg_st}"})
 
     state = {"real": "$0.00", "demo": f"${round(1042.50 + (btc % 50), 2)}", "school": f"Lvl 8 ({eng})", "districts": [{"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": m}, {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": s}, {"id": "crypto", "name": "📈 Біржа", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.22, "task": t}, {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "task": h}, {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Контент та Аналітика", "color": "#10b981", "x": 0.78, "y": 0.78, "task": w}, {"id": "dev", "name": "🛠️ Розробники", "agent": "Архітектори Сайту та Бота", "color": "#3b82f6", "x": 0.5, "y": 0.85, "task": d}], "logs": (logs + old_logs)[:40]}
