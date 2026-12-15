@@ -1,4 +1,4 @@
-import os, json, urllib.request
+import os, json, time, urllib.request
 from datetime import datetime
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -30,9 +30,8 @@ def get_working_model():
 def ask_city_council(btc):
     if not API_KEY:
         return {}
-    model_name = get_working_model()
     host = "generativelanguage" + ".googleapis.com"
-    url = "https://" + host + "/v1beta/" + model_name + ":generateContent?key=" + API_KEY
+    candidates = [get_working_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
     prompt = (
         f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). Напиши конкретний звіт дій за зміну 'від А до Я' українською. "
         "Відповідай ТІЛЬКИ валідним JSON без markdown: "
@@ -43,16 +42,21 @@ def ask_city_council(btc):
         '"school":"Школа: проаналізувала роботу зміни і записала нове правило (1 речення)"}'
     )
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=40) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-            txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-            txt = txt.replace("`json", "").replace("```", "").strip()
-            return json.loads(txt)
-    except Exception as e:
-        err = "Пауза AI: " + str(e)[:60]
-        return {"mayor": err, "trader": err, "hacker": err, "worker": err, "school": err}
+    last_err = "503"
+    for m_name in dict.fromkeys(candidates):
+        url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+                txt = txt.replace("`json", "").replace("```", "").strip()
+                return json.loads(txt)
+        except Exception as e:
+            last_err = str(e)[:55]
+            time.sleep(3)
+    err = "Всі сервери AI зайняті: " + last_err
+    return {"mayor": err, "trader": err, "hacker": err, "worker": err, "school": err}
 
 old_logs = []
 try:
