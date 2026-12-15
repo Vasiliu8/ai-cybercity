@@ -14,7 +14,8 @@ def get_btc_price():
 
 def get_working_model():
     try:
-        m_url = "https://generativelanguage." + "https://googleapis.com" + API_KEY
+        host = "generativelanguage" + ".googleapis.com"
+        m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
         req = urllib.request.urlopen(m_url, timeout=15)
         models = json.loads(req.read().decode()).get("models", [])
         for m in models:
@@ -29,7 +30,8 @@ def ask_city_council(btc):
     if not API_KEY:
         return {}
     model_name = get_working_model()
-    url = "https://generativelanguage." + "https://googleapis.com" + model_name + ":generateContent?key=" + API_KEY
+    host = "generativelanguage" + ".googleapis.com"
+    url = "https://" + host + "/v1beta/" + model_name + ":generateContent?key=" + API_KEY
     prompt = (
         f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). Напиши конкретний звіт дій за зміну 'від А до Я' українською. "
         "Відповідай ТІЛЬКИ валідним JSON без markdown: "
