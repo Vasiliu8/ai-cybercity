@@ -263,7 +263,8 @@ if ideas:
     state = {
     "time": now,
     "btc": round(btc, 2),
-    "fng": fng_val,
+    "levels": levels,
+    "last_order": order if is_new_order else last_order,
     "weather": weather,
     "active_routes": active_routes,
     "districts": [
@@ -278,10 +279,9 @@ if ideas:
 }
 json.dump(state, open("city_state.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
-# Генерація та відправка 3-сторінкового сайту в Telegram
-if not is_quiet_mode:
-    topic = state.get("task", "Сучасний веб-проєкт AI CyberCity")
-    html_code = generate_full_site(topic)
+# Генерація та відправка 3-сторінкового сайту в Telegram (тільки коли є новий наказ з Telegram)
+if is_new_order:
+    html_code = generate_full_site(order)
     if html_code and TG_TOKEN and TG_CHAT:
         saved_file = save_and_send_site(html_code, TG_CHAT, TG_TOKEN)
         print(f"Сайт збережено та відправлено: {saved_file}")
