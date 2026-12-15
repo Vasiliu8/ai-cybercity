@@ -266,16 +266,17 @@ if ideas:
     state = {
         "time": now,
         "btc": round(btc, 2),
+        "school": f"Lvl {levels['school']}",
         "levels": levels,
         "last_order": order if is_new_order else last_order,
         "active_routes": active_routes,
         "districts": [
-            {"id": "mayor", "name": "🏛 Мерія", "agent": "Головний Архітектор (Мер)", "color": "#ffd700", "x": 0, "y": 0, "lvl": 99, "task": m},
-            {"id": "school", "name": f"🎓 Школа Lvl {levels['school']}", "agent": "Магістр і Учні", "color": "#a855f7", "x": -110, "y": -80, "lvl": levels["school"], "task": s},
-            {"id": "crypto", "name": f"📈 Біржа Lvl {levels['crypto']}", "agent": "Крипто-Аналітик ЦБ", "color": "#00ff88", "x": 110, "y": -80, "lvl": levels["crypto"], "task": t},
-    {"id": "hackers", "name": f"💻 Хакери Lvl {levels['hackers']}", "agent": "Етичний хакер (Кібербезпека)", "color": "#ff0055", "x": -110, "y": 80, "lvl": levels["hackers"], "task": h},
-            {"id": "workers", "name": f"🏗 Промисловість Lvl {levels['workers']}", "agent": "Інженер-Будівельник", "color": "#ffaa00", "x": 110, "y": 80, "lvl": levels["workers"], "task": w},
-            {"id": "dev", "name": f"🚀 Розробники Lvl {levels['dev']}", "agent": "Архітектор Сайту та Коду", "color": "#00f3ff", "x": 0, "y": 140, "lvl": levels["dev"], "task": d}
+            {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "lvl": 99, "task": m},
+            {"id": "school", "name": f"🎓 Школа Lvl {levels['school']}", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "lvl": levels["school"], "task": s},
+            {"id": "crypto", "name": f"📈 Біржа Lvl {levels['crypto']}", "agent": "Крипто-трейдери", "color": "#f59e0b", "x": 0.78, "y": 0.22, "lvl": levels["crypto"], "task": t},
+            {"id": "hackers", "name": f"💻 Хакери Lvl {levels['hackers']}", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "lvl": levels["hackers"], "task": h},
+            {"id": "workers", "name": f"🏭 Спеціалісти Lvl {levels['workers']}", "agent": "Кодери та Контент", "color": "#10b981", "x": 0.78, "y": 0.78, "lvl": levels["workers"], "task": w},
+            {"id": "dev", "name": f"🛠️ Розробники Lvl {levels['dev']}", "agent": "Архітектори Сайту та Бота", "color": "#3b82f6", "x": 0.5, "y": 0.85, "lvl": levels["dev"], "task": d}
         ],
         "logs": (logs + old_logs)[:40]
     }
