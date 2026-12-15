@@ -1,5 +1,21 @@
 # 📦 Склад готових робіт та коду AI CyberCity
 
+## 🛠️ Индикатор BTC/F&G (19:27)
+Завдання: Авто-генерація продукту
+
+import requests, json, sys
+try:
+    b = requests.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd').json()['bitcoin']['usd']
+    f = requests.get('https://api.alternative.me/api/v2/fear-and-greed-index/?format=json').json()['data'][0]['value']
+    s = 'Greed' if f > 50 else 'Fear'
+    print(json.dumps({'btc': b, 'fg': f, 'st': s}))
+except:
+    print(json.dumps({'error': 'fail'}))
+
+# Монетизація: продавати скрипт як Python-утілітет для трейдерів, надавати інструкцію з налаштування API ключів, пропонувати автозапуск та Telegram-альерти за додаткову плату.
+
+---
+
 ## 🛠️ Скрипт моніторингу та алерту BTC (19:24)
 Завдання: Авто-генерація продукту
 
