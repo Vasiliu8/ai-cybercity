@@ -120,7 +120,7 @@ def ask_ai(prompt):
     return filename
    
     def generate_full_site(topic):
-    prompt = (
+        prompt = (
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}". '
         'Вимоги: '
         '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі. '
