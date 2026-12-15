@@ -6,7 +6,10 @@ API_KEY = os.environ.get("GEMINI_API_KEY", "")
 def ask_ai(prompt):
     if not API_KEY:
         return "Очікую GEMINI_API_KEY."
-    url = "https://googleapis.com" + API_KEY
+    p1 = "https://" + "generativelanguage"
+    p2 = ".googleapis.com" + "/v1beta/models/"
+    p3 = "gemini-2.0-flash:generateContent?key="
+    url = p1 + p2 + p3 + API_KEY
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
     try:
@@ -18,7 +21,9 @@ def ask_ai(prompt):
 
 def get_btc_price():
     try:
-        req = urllib.request.urlopen("https://binance.com", timeout=10)
+        b1 = "https://api." + "binance.com"
+        b2 = "/api/v3/ticker/price?symbol=BTCUSDT"
+        req = urllib.request.urlopen(b1 + b2, timeout=10)
         return round(float(json.loads(req.read().decode())["price"]), 2)
     except:
         return 95000.0
