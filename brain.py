@@ -100,35 +100,43 @@ rules = open("rules.txt", encoding="utf-8").read().strip() if os.path.exists("ru
 now = kyiv_now().strftime("%H:%M")
 trends_text, fng_index = get_market_and_trends()
 
-# Завантажуємо попередні дані та рівні кваліфікації агентів
 prev_state = json.load(open("city_state.json", encoding="utf-8")) if os.path.exists("city_state.json") else {}
 levels = prev_state.get("levels", {"mayor": 1, "school": 1, "crypto": 1, "hackers": 1, "workers": 1, "dev": 1})
+last_order = prev_state.get("last_order", "")
 
-# Промпт із живою взаємодією, аудитом безпеки та навчанням у Школі
-prompt = (
-    f"Ти 6 AI-агентів живого офісу (BTC=${btc}, Fear&Greed={fng_index}). Наказ: '{order or 'Планова зміна: створити корисний скрипт/сайт, перевірити на дірки та підняти кваліфікацію'}'.\n"
-    f"Поточні рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.\n"
-    f"Свіжі тренди:\n{trends_text}\n"
-    f"Закони Школи:\n{rules}\n"
-    f"СЦЕНАРІЙ ВЗАЄМОДІЇ:\n"
-    f"1. Розробник створює рішення (чим вищий Lvl, тим якісніше).\n"
-    f"2. Спеціаліст помічає, що прогавив Розробник, і доповнює.\n"
-    f"3. Хакер шукає вразливість у рішенні та передає фікс Розробнику.\n"
-    f"4. Один із агентів іде в Школу вчитися новому прийому (поле 'learner': вкажи 'dev', 'hackers', 'workers' або 'crypto').\n"
-    f"ВАЖЛИВО: у 'w_code' пиши фінальний виправлений після аудиту Хакера компактний код (до 20 рядків) + 1 речення як монетизувати.\n"
-    f"Відповідай ТІЛЬКИ валідним JSON українською: "
-    f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"аналіз ринку 1 речення\",\"hacker\":\"знайдена вразливість і порада розробнику 1-2 речення\",\"worker\":\"що доповнив після розробника 1-2 речення\",\"dev\":\"фінальний код з урахуванням правок хакера 1-2 речення\",\"school\":\"чому навчився учень у школі 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва продукту\",\"w_code\":\"Виправлений код + монетизація\"}}"
-)
+# Перевіряємо, чи є НОВИЙ наказ від власника
+is_new_order = bool(order and order != last_order)
+
+if is_new_order:
+    # БОЙОВИЙ РЕЖИМ: виконуємо наказ власника + перевірка Хакером
+    prompt = (
+        f"Ти 6 AI-агентів живого офісу (BTC=${btc}). НОВИЙ НАКАЗ ВЛАСНИКА: '{order}'.\n"
+        f"Рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}.\n"
+        f"Закони Школи:\n{rules}\n"
+        f"ЗАВДАННЯ: Виконайте наказ максимально якісно! Якщо просять САЙТ або ЛЕНДІНГ — у поле 'w_code' напиши ПОвНИЙ готовий до запуску односторінковий HTML-код (починаючи з <!DOCTYPE html> до </html>, із вбудованим сучасним темним/світлим CSS-дизайном, адаптивністю та робочим JS), без скорочень! Хакер має перевірити код на XSS/дірки, а Розробник одразу вписати у 'w_code' виправлений варіант.\n"
+        f"Відповідай ТІЛЬКИ валідним JSON українською: "
+        f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"коментар трейдера 1 речення\",\"hacker\":\"знайдена вразливість і як її закрили в коді 1-2 речення\",\"worker\":\"що доповнив у дизайні/текстах 1-2 речення\",\"dev\":\"опис створеного сайту/коду 1-2 речення\",\"school\":\"висновок для бази знань 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва проєкту\",\"w_code\":\"Повний HTML-код сайту або скрипту\"}}"
+    )
+else:
+    # ТИХИЙ РЕЖИМ НАВЧАННЯ: нових наказів немає, агенти вчаться у Школі
+    prompt = (
+        f"Ти 6 AI-агентів живого офісу (BTC=${btc}, Fear&Greed={fng_index}). Нових наказів немає — йде РЕЖИМ НАВЧАННЯ В ШКОЛІ.\n"
+        f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.\n"
+        f"Свіжі тренди:\n{trends_text}\n"
+        f"Закони Школи:\n{rules}\n"
+        f"ЗАВДАННЯ: Виберіть одного агента ('learner': 'dev', 'hackers', 'workers' або 'crypto'), який іде в Школу вивчати свіжі тренди та закривати слабкі місця. Не створюйте нових файлів ('w_code' залиш пустим).\n"
+        f"Відповідай ТІЛЬКИ валідним JSON українською: "
+        f"{{\"mayor\":\"координація навчання 1 речення\",\"trader\":\"аналіз ринку по BTC і F&G 1 речення\",\"hacker\":\"новий прийом безпеки 1 речення\",\"worker\":\"нова ідея упаковки 1 речення\",\"dev\":\"нова технологія з трендів 1 речення\",\"school\":\"конкретний новий урок для rules.txt 1-2 речення\",\"learner\":\"hackers\",\"w_title\":\"\",\"w_code\":\"\"}}"
+    )
 
 ideas = ask_ai(prompt)
 if ideas:
     eng = ideas.get("_eng", "AI")
     m, t, h, w, d, s = ideas.get("mayor",""), ideas.get("trader",""), ideas.get("hacker",""), ideas.get("worker",""), ideas.get("dev",""), ideas.get("school","")
-    wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "")
+    wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "").strip()
     learner = ideas.get("learner", "dev")
     if learner not in levels: learner = "dev"
 
-    # Підвищуємо кваліфікацію учня та Школи
     levels[learner] += 1
     levels["school"] += 1
 
@@ -136,15 +144,19 @@ if ideas:
         open("rules.txt", "a", encoding="utf-8").write(f"\n- [{now}] ({learner.upper()} Lvl {levels[learner]}) {s}")
 
     saved = False
-    if len(wc.strip()) > 20:
+    is_site = False
+    if is_new_order and len(wc) > 30:
         old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity\n\n", "") if os.path.exists("products.md") else ""
-        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']}, Sec Lvl {levels['hackers']})\nЗавдання: {order or 'Планова зміна'}\n\n{wc.strip()}\n\n---\n\n{old_p}")
+        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']})\nЗавдання: {order}\n\n{wc}\n\n---\n\n{old_p}")
         saved = True
+        if "<html" in wc.lower() or "<!doctype" in wc.lower():
+            open("site.html", "w", encoding="utf-8").write(wc)
+            is_site = True
 
     old_logs = [l for l in prev_state.get("logs", []) if "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "") and "nonnumeric" not in l.get("text", "")]
+    mode_tag = "БОЙОВИЙ РЕЖИМ" if is_new_order else "РЕЖИМ НАВЧАННЯ"
     logs = [
-        {"time": now, "text": f"[Взаємодія] Хакер перевірив код Розробника → правки внесено!"},
-        {"time": now, "text": f"[Навчання] {learner.upper()} пройшов курс у Школі → тепер Lvl {levels[learner]}!"},
+        {"time": now, "text": f"[{mode_tag}] {learner.upper()} підвищив рівень у Школі → Lvl {levels[learner]}!"},
         {"time": now, "text": f"[Мерія] {m}"},
         {"time": now, "text": f"[Біржа Lvl {levels['crypto']}] BTC: ${btc} | F&G: {fng_index}. {t}"},
         {"time": now, "text": f"[Хакери Lvl {levels['hackers']}] {h}"},
@@ -152,32 +164,47 @@ if ideas:
         {"time": now, "text": f"[Розробники Lvl {levels['dev']}] {d}"},
         {"time": now, "text": f"[Школа Lvl {levels['school']}] {s}"}
     ]
-    if saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено (перевірено Хакером): {wt}"})
+    if is_site: logs.insert(0, {"time": now, "text": f"[Реліз Сайту] Опубліковано site.html: {wt}"})
+    elif saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
 
-    rep = f"🏙️ Живий офіс AI CyberCity ({now} Київ) | [{eng}] | BTC: ${btc}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}\n📈 Біржа (Lvl {levels['crypto']}): {t}" + (f"\n\n📦 Збережено в products.md: {wt}" if saved else "")
-    tg_st = "TG: надіслано!"
-    try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
-    except Exception as e: tg_st = "TG помилка відправки"
-    if saved:
-        try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt} (Аудит: OK):\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
+    # Відправляємо в Telegram ТІЛЬКИ якщо був новий наказ від власника!
+    if is_new_order:
+        site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + "/ai-cybercity/site.html"
+        rep = (
+            f"✅ Завдання виконано! ({now} Київ) | [{eng}]\n"
+            f"📌 Наказ: {order}\n\n"
+            f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}"
+        )
+        if is_site:
+            rep += f"\n\n🌐 Живе посилання на сайт:\n{site_link}\n📄 Файл site.html збережено в репозиторії!"
+        elif saved:
+            rep += f"\n\n📦 Збережено в products.md: {wt}"
+
+        try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
         except: pass
-    logs.insert(0, {"time": now, "text": f"[Зв'язок] {tg_st}"})
 
-    # Активні маршрути для 3D-анімації (хто куди йде в офісі)
-    active_routes = [
-        {"from": "hackers", "to": "dev", "label": "🛡️ Аудит коду"},
-        {"from": learner, "to": "school", "label": f"📚 Вчиться (Lvl {levels[learner]})"},
-        {"from": "workers", "to": "dev", "label": "🔧 Доповнення"}
-    ]
+        if saved and not is_site:
+            try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
+            except: pass
+        logs.insert(0, {"time": now, "text": "[Зв'язок] Звіт про виконання надіслано в TG!"})
+    else:
+        logs.insert(0, {"time": now, "text": "[Школа] Тихе навчання завершено (без спаму в TG)."})
+
+    active_routes = (
+        [{"from": "hackers", "to": "dev", "label": "🛡️ Аудит коду"}, {"from": "workers", "to": "dev", "label": "🔧 Доповнення"}]
+        if is_new_order else
+        [{"from": learner, "to": "school", "label": f"📚 Навчання (Lvl {levels[learner]})"}]
+    )
 
     state = {
         "real": "$0.00",
         "demo": f"${round(1042.50 + (btc % 50), 2)}",
         "school": f"Lvl {levels['school']} ({eng})",
+        "last_order": order if order else last_order,
         "levels": levels,
         "routes": active_routes,
         "districts": [
-            {"id": "mayor", "name": f"🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": m},
+            {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": m},
             {"id": "school", "name": f"🎓 Школа (Lvl {levels['school']})", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": s},
             {"id": "crypto", "name": f"📈 Біржа (Lvl {levels['crypto']})", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.22, "task": t},
             {"id": "hackers", "name": f"💻 Хакери (Lvl {levels['hackers']})", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "task": h},
