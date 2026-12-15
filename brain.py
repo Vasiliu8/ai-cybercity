@@ -118,11 +118,7 @@ def ask_ai(prompt):
         print(f"Помилка відправки сайту в Telegram: {e}")
 
     return filename
-            r.read()
-    except Exception as e:
-        print(f"Помилка відправки сайту в Telegram: {e}")
-        
-    return filename
+   
     def generate_full_site(topic):
     prompt = f"""Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".
     Вимоги:
