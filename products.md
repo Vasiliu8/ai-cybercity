@@ -1,5 +1,102 @@
 # 📦 Склад готових робіт та коду AI CyberCity
 
+## 🛠️ Telegram Security Audit: Python-скрипт перевірки сесій і 2FA + покроковий чек-лист захисту розробника (20:22)
+Завдання: Завдання 
+Ти — спеціаліст із захисту особистих даних у месенджерах. Склади покроковий план перевірки та захисту особистого Telegram-акаунту розробника, який працює з ботами, API-ключами та криптогаманцями. 
+Включи перевірку:
+1. Активних сесій та прихованих підключень (Telegram Desktop / Web).
+2. Налаштувань хмарного пароля (2FA), пошти відновлення та коду-пароля.
+3. Ризиків від підключених Telegram Mini Apps та сторонніх ботів (які дозволи вони отримують).
+4. Правил безпечного зберігання API-ключів і токенів у «Збереженому» (Saved Messages).
+
+Формат: конкретний чек-лист із діями «Перевірити -> Виправити».
+
+# Telegram Security Audit - продукт для захисту акаунту розробника
+# МОНЕТИЗАЦІЯ: Продаж готового аудиту на Gumroad за 19 USD, ручний аудит під ключ за 30 USD, командний моніторинг за 49 USD/міс. Клієнт запускає скрипт, отримує SECURITY_CHECKLIST.md, ти звіряєш звіт і продаєш налаштування 2FA та ротацію ключів.
+import os
+import asyncio
+import datetime
+
+CHECKLIST = '''
+ПОКРОКОВИЙ ЧЕК-ЛИСТ TELEGRAM РОЗРОБНИКА
+Формат: Перевірити -> Виправити
+
+1. АКТИВНІ СЕСІЇ ТА ПРИХОВАНІ ПІДКЛЮЧЕННЯ
+Перевірити -> Налаштування > Пристрої: кожна сесія Telegram Desktop / Mobile / Web - device_model, platform, IP, країна, дата активності.
+Перевірити -> Браузери: web.telegram.org і webk.telegram.org, старі вкладки і профілі.
+Виправити -> Завершити всі невідомі сесії, натиснути Завершити інші сесії, встановити автовидалення неактивних пристроїв на 1 місяць, залишити тільки свої Desktop і телефон.
+
+2. ХМАРНИЙ ПАРОЛЬ 2FA, ПОШТА ВІДНОВЛЕННЯ, КОД-ПАРОЛЬ
+Перевірити -> Налаштування > Конфіденційність > Хмарний пароль: чи увімкнено і чи не повторюється він на пошті/біржі.
+Виправити -> Поставити унікальний пароль 16+ символів, зберегти в Bitwarden/Vaultwarden, не писати підказку яка розкриває пароль.
+Перевірити -> Пошта відновлення: актуальність, окрема 2FA на пошті, чи підтверджена пошта.
+Виправити -> Вказати окрему пошту лише для Telegram з увімкненою 2FA, підтвердити лист підтвердження.
+Перевірити -> Код-пароль застосунку, Face ID/Touch ID, автоблокування.
+Виправити -> Увімкнути код-пароль і Face ID, автоблокування 1 хвилина, блокувати Desktop при закритті.
+
+3. MINI APPS І СТОРОННІ БОТИ
+Перевірити -> Налаштування > Конфіденційність > Додатки та веб-сайти / Websites: список застосунків, сайтів, дата доступу.
+Перевірити -> Кожен Mini App і бот: що просить при Start/Connect - доступ до акаунту, повідомлень, контактів, геолокації, оплати, підключення гаманця. Mini App отримує initData: user_id, username, auth_date, chat - перевіряй домен і валідацію на сервері бота.
+Виправити -> Видалити невідомі і непотрібні додатки кнопкою Remove/Disable, заблокувати підозрілих ботів, ніколи не вводити seed-фразу, API-ключі і коди входу в Mini Apps.
+Перевірити -> Свої боти у @BotFather /mybots: токени не в публічному GitHub, доступ тільки у довірених адмінів.
+
+4. API-КЛЮЧІ І ТОКЕНИ У ЗБЕРЕЖЕНОМУ SAVED MESSAGES
+Перевірити -> Saved Messages і пошук по чатах: api, key, token, secret, seed, password, .env - чи є секрети у відкритому вигляді.
+Виправити -> Негайно видалити знайдені секрети і перегенерувати їх на біржі/сервісі, бо Saved - це хмара і злам сесії = доступ до всіх ключів. Base64 - не шифрування.
+Виправити -> Зберігати секрети тільки в Vaultwarden/Bitwarden/1Password або gpg/age зашифрованим файлом, seed - лише offline. Для коду: змінні середовища, .env у .gitignore, у репо лише .env.example без значень, ротація ключів кожні 90 днів і при підозрі, мінімальні права і IP-allowlist на біржах.
+
+ПІДСУМОК: Пройти 1-4, вбити зайві сесії, увімкнути 2FA, почистити Mini Apps, перегенерувати ключі із Saved.
+'''
+
+def save_report(data):
+    fname = 'SECURITY_CHECKLIST.md'
+    with open(fname, 'w', encoding='utf-8') as f:
+        f.write('# Telegram Security Audit ')
+        f.write(str(datetime.date.today()))
+        f.write(CHECKLIST)
+        f.write(str(data))
+    print('Збережено звіт: ' + fname)
+    print(CHECKLIST)
+
+async def telethon_audit(api_id, api_hash, phone):
+    from telethon import TelegramClient
+    from telethon.tl.functions.account import GetAuthorizationsRequest, GetPasswordRequest
+    async with TelegramClient('audit_session', api_id, api_hash) as client:
+        auth = await client(GetAuthorizationsRequest(''))
+        sessions = []
+        for a in auth.authorizations:
+            sessions.append([str(getattr(a, k, '')) for k in ['device_model','platform','system_version','app_name','app_version','ip','country','date_created','date_active']])
+        pwd = await client(GetPasswordRequest())
+        info = {'has_2fa': bool(getattr(pwd, 'has_password', False)), 'has_recovery_email': bool(getattr(pwd, 'has_recovery', False)), 'hint': str(getattr(pwd, 'hint', '') or '')}
+        return {'sessions': sessions, 'password_2fa': info}
+
+def main():
+    api_id = os.getenv('TG_API_ID')
+    api_hash = os.getenv('TG_API_HASH')
+    phone = os.getenv('TG_PHONE', '+380000000000')
+    if api_id and api_hash:
+        data = asyncio.run(telethon_audit(int(api_id), api_hash, phone))
+        print(data)
+        if not data['password_2fa']['has_2fa']:
+            print('КРИТИЧНО: 2FA вимкнено -> увімкнути хмарний пароль негайно')
+        if not data['password_2fa']['has_recovery_email']:
+            print('ПОПЕРЕДЖЕННЯ: пошта відновлення відсутня -> додати і підтвердити')
+        print('КРИТИЧНО: заверши всі сесії крім поточної у Налаштування > Пристрої')
+    else:
+        data = 'offline-режим: встанови TG_API_ID TG_API_HASH TG_PHONE для авто-аудиту сесій і 2FA через Telethon'
+        print(data)
+    save_report(data)
+    print('МОНЕТИЗАЦІЯ ГОТОВО: продай SECURITY_CHECKLIST.md як аудит за 19-30 USD разом з послугою налаштування 2FA і ротації ключів')
+
+if __name__ == '__main__':
+    main()
+# Встановлення: pip install telethon
+# Offline запуск: python tg_security_audit.py
+# Online запуск: задай змінні середовища TG_API_ID, TG_API_HASH, TG_PHONE перед запуском
+# Монетизація: Gumroad 19 USD - файл, 30 USD - ручний аудит під ключ, 49 USD/міс - командний моніторинг сесій
+
+---
+
 ## 🛠️ Інструмент аудиту безпеки Telegram (20:10)
 Завдання: Завдання 
 Ти — спеціаліст із захисту особистих даних у месенджерах. Склади покроковий план перевірки та захисту особистого Telegram-акаунту розробника, який працює з ботами, API-ключами та криптогаманцями. 
