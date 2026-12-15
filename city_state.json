@@ -1,6 +1,6 @@
 {
   "real": "$0.00",
-  "demo": "$1050.5",
+  "demo": "$1065.5",
   "school": "Lvl 4 (Активна)",
   "districts": [
     {
@@ -10,7 +10,7 @@
       "color": "#06b6d4",
       "x": 0.5,
       "y": 0.5,
-      "task": "Пауза API: The read operation timed out"
+      "task": "Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
       "id": "school",
@@ -19,16 +19,16 @@
       "color": "#8b5cf6",
       "x": 0.22,
       "y": 0.25,
-      "task": "Пауза API: HTTP Error 503: Service Unavailable"
+      "task": "Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
       "id": "crypto",
       "name": "📈 Біржа",
-      "agent": "Крипто-трейдери (BTC $45358.0)",
+      "agent": "Крипто-трейдери (BTC $45473.0)",
       "color": "#f59e0b",
       "x": 0.78,
       "y": 0.25,
-      "task": "Пауза API: HTTP Error 503: Service Unavailable"
+      "task": "Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
       "id": "hackers",
@@ -37,7 +37,7 @@
       "color": "#ef4444",
       "x": 0.22,
       "y": 0.75,
-      "task": "Пауза API: HTTP Error 503: Service Unavailable"
+      "task": "Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
       "id": "workers",
@@ -46,29 +46,29 @@
       "color": "#10b981",
       "x": 0.78,
       "y": 0.75,
-      "task": "Пауза API: The read operation timed out"
+      "task": "Очікування черги AI: HTTP Error 404: Not Found"
     }
   ],
   "logs": [
     {
-      "time": "11:31",
-      "text": "[Мерія] Пауза API: The read operation timed out"
+      "time": "11:36",
+      "text": "[Мерія] Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:31",
-      "text": "[Біржа] BTC: $45358.0. Пауза API: HTTP Error 503: Service Unavailable"
+      "time": "11:36",
+      "text": "[Біржа] BTC: $45473.0. Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:31",
-      "text": "[Хакери] Пауза API: HTTP Error 503: Service Unavailable"
+      "time": "11:36",
+      "text": "[Хакери] Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:31",
-      "text": "[Спеціалісти] Пауза API: The read operation timed out"
+      "time": "11:36",
+      "text": "[Спеціалісти] Очікування черги AI: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:31",
-      "text": "[Школа] Пауза API: HTTP Error 503: Service Unavailable"
+      "time": "11:36",
+      "text": "[Школа] Очікування черги AI: HTTP Error 404: Not Found"
     }
   ]
 }
