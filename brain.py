@@ -44,32 +44,37 @@ def ask_ai(prompt):
         s, e = t.find("{"), t.rfind("}")
         return json.loads(t[s:e+1] if s != -1 and e != -1 else t, strict=False)
 
-    # 1. СПОЧАТКУ ШВИДКИЙ OPENROUTER
+    # 1. СПОЧАТКУ OPENROUTER (перебираємо надійні безкоштовні моделі)
     if OR_KEY:
-        or_url = "https://openrouter.ai"
-        try:
-            r = req_json(
-                or_url,
-                {"model": "openrouter/free", "messages": [{"role": "user", "content": prompt}]},
-                {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
-                35
-            )
-            ans = clean(r["choices"][0]["message"]["content"])
-            ans["_eng"] = "OpenRouter"
-            return ans
-        except: pass
+        or_url = "https://" + "openrouter.ai" + "/api/v1/chat/completions"
+        for m in ["openrouter/free", "google/gemini-2.0-flash-exp:free", "meta-llama/llama-3.3-70b-instruct:free"]:
+            try:
+                r = req_json(
+                    or_url,
+                    {"model": m, "messages": [{"role": "user", "content": prompt}]},
+                    {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
+                    35
+                )
+                ans = clean(r["choices"][0]["message"]["content"])
+                ans["_eng"] = f"OpenRouter ({m.split('/')[-1][:12]})"
+                return ans
+            except Exception as e:
+                print(f"OpenRouter [{m}] помилка: {e}")
 
-    # 2. РЕЗЕРВНИЙ GEMINI (з виправленим URL)
+    # 2. РЕЗЕРВНИЙ GEMINI (актуальні стабільні моделі)
     if API_KEY:
-        g_url = "https://googleapis.com"
-        for m in ["models/gemini-2.5-flash", "models/gemini-3-flash-preview"]:
+        g_url = "https://" + "https://googleapis.com" + "/v1beta/"
+        for m in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
             try:
                 r = req_json(f"{g_url}{m}:generateContent?key={API_KEY}", {"contents": [{"parts": [{"text": prompt}]}]}, {"Content-Type": "application/json"}, 40)
                 ans = clean(r["candidates"][0]["content"]["parts"][0]["text"])
                 ans["_eng"] = "Gemini"
                 return ans
-            except: time.sleep(1)
+            except Exception as e:
+                print(f"Gemini [{m}] помилка: {e}")
+                time.sleep(1)
 
+    print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
 
 # Живий курс BTC (з виправленим URL)
