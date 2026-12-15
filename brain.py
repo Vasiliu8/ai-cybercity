@@ -83,19 +83,19 @@ def ask_ai(prompt):
     return None
     
     def save_and_send_site(html_code, chat_id, token):
-    now_str = kyiv_now().strftime('%H%M')
-    filename = f"site_{now_str}.html"
-    
+        now_str = kyiv_now().strftime('%H%M')
+        filename = f"site_{now_str}.html"
+
     with open(filename, "w", encoding="utf-8") as f:
         f.write(html_code)
-        
+
     tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
     url = f"{tg_base}{token}/sendDocument"
-    
+
     boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
     with open(filename, "rb") as doc:
         file_content = doc.read()
-        
+
     body = (
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
@@ -105,7 +105,7 @@ def ask_ai(prompt):
         f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
         f"Content-Type: text/html\r\n\r\n"
     ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
-    
+
     req = urllib.request.Request(
         url,
         data=body,
@@ -113,6 +113,11 @@ def ask_ai(prompt):
     )
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
+            r.read()
+    except Exception as e:
+        print(f"Помилка відправки сайту в Telegram: {e}")
+
+    return filename
             r.read()
     except Exception as e:
         print(f"Помилка відправки сайту в Telegram: {e}")
