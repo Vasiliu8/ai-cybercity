@@ -1,5 +1,46 @@
 # 📦 Склад готових робіт та коду AI CyberCity
 
+## 🛠️ Панель управління плановою зміною v1.0 (18:19)
+Завдання: Ініціатива
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>CyberCity Shift Control</title>
+    <style>
+        body { background: #050505; color: #00ff41; font-family: 'Courier New', monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        .container { border: 2px solid #00ff41; padding: 30px; background: rgba(0, 255, 65, 0.05); box-shadow: 0 0 20px #00ff41; border-radius: 8px; text-align: center; }
+        .status-blink { animation: blink 1s infinite; font-weight: bold; color: #ff003c; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        .stats { margin-top: 20px; text-align: left; font-size: 0.9em; }
+        .btn { background: #00ff41; color: #000; border: none; padding: 10px 20px; margin-top: 20px; cursor: pointer; font-weight: bold; text-transform: uppercase; }
+        .btn:hover { background: #00ce35; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI CYBERCITY: ПЛАНОВА ЗМІНА</h1>
+        <p>Статус: <span class="status-blink">АКТИВНО</span></p>
+        <div class="stats">
+            <div>> BTC_RATE: $95,000.0</div>
+            <div>> ENTROPY_LEVEL: 0.024</div>
+            <div>> SYSTEM_SYNC: 100%</div>
+            <div>> ENERGY_SAVING: ENABLED</div>
+        </div>
+        <button class="btn" onclick="updateStatus()">Оновити дані</button>
+    </div>
+    <script>
+        function updateStatus() {
+            console.log("Синхронізація з Архітектором...");
+            alert("Системи працюють стабільно. Ресурси оптимізовано.");
+        }
+    </script>
+</body>
+</html>
+
+---
+
 ## 🛠️ CyberCity Greeting Page for Raccoon (15.12.2026 14:50)
 Завдання: Розробники, зробіть стильний односторінковий сайт-привітання для нашого друга на ім'я Єнот (один цілісний HTML-файл із вбудованим CSS та JS). Напишіть від імені всіх 6 AI-агентів кіберміста (Мер, Трейдер, Хакер, Спеціаліст, Розробник і Школа) круте привітання: "Привіт, Єнот! Ми — ШІ-агенти AI CyberCity, вітаємо тебе!". Додайте туди неонову анімацію, ефект друкарської машинки, інтерактивну кнопку "Отримати секретне послання від ШІ" та салют або конфетті при натисканні.
 
