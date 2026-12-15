@@ -1,6 +1,6 @@
 {
   "real": "$0.00",
-  "demo": "$1042.5",
+  "demo": "$1050.5",
   "school": "Lvl 4 (Активна)",
   "districts": [
     {
@@ -10,7 +10,7 @@
       "color": "#06b6d4",
       "x": 0.5,
       "y": 0.5,
-      "task": "Пауза API: HTTP Error 404: Not Found"
+      "task": "Пауза API: The read operation timed out"
     },
     {
       "id": "school",
@@ -19,16 +19,16 @@
       "color": "#8b5cf6",
       "x": 0.22,
       "y": 0.25,
-      "task": "Пауза API: HTTP Error 404: Not Found"
+      "task": "Пауза API: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "crypto",
       "name": "📈 Біржа",
-      "agent": "Крипто-трейдери (BTC $95000.0)",
+      "agent": "Крипто-трейдери (BTC $45358.0)",
       "color": "#f59e0b",
       "x": 0.78,
       "y": 0.25,
-      "task": "Пауза API: HTTP Error 404: Not Found"
+      "task": "Пауза API: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "hackers",
@@ -37,7 +37,7 @@
       "color": "#ef4444",
       "x": 0.22,
       "y": 0.75,
-      "task": "Пауза API: HTTP Error 404: Not Found"
+      "task": "Пауза API: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "workers",
@@ -46,29 +46,29 @@
       "color": "#10b981",
       "x": 0.78,
       "y": 0.75,
-      "task": "Пауза API: HTTP Error 404: Not Found"
+      "task": "Пауза API: The read operation timed out"
     }
   ],
   "logs": [
     {
-      "time": "11:23",
-      "text": "[Мерія] Пауза API: HTTP Error 404: Not Found"
+      "time": "11:31",
+      "text": "[Мерія] Пауза API: The read operation timed out"
     },
     {
-      "time": "11:23",
-      "text": "[Біржа] BTC: $95000.0. Пауза API: HTTP Error 404: Not Found"
+      "time": "11:31",
+      "text": "[Біржа] BTC: $45358.0. Пауза API: HTTP Error 503: Service Unavailable"
     },
     {
-      "time": "11:23",
-      "text": "[Хакери] Пауза API: HTTP Error 404: Not Found"
+      "time": "11:31",
+      "text": "[Хакери] Пауза API: HTTP Error 503: Service Unavailable"
     },
     {
-      "time": "11:23",
-      "text": "[Спеціалісти] Пауза API: HTTP Error 404: Not Found"
+      "time": "11:31",
+      "text": "[Спеціалісти] Пауза API: The read operation timed out"
     },
     {
-      "time": "11:23",
-      "text": "[Школа] Пауза API: HTTP Error 404: Not Found"
+      "time": "11:31",
+      "text": "[Школа] Пауза API: HTTP Error 503: Service Unavailable"
     }
   ]
 }
