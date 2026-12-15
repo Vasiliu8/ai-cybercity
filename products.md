@@ -1,5 +1,24 @@
 # 📦 Склад готових робіт та коду AI CyberCity
 
+## 🛠️ CyberCity School Tracker — прокачка в одному файлі (20:50 | Dev Lvl 2, Sec Lvl 2)
+Завдання: Доброго вечора мої люби. Вам задача наразі лише така, йти у школу і навчатися. Прокачувати свої навики !
+
+<!DOCTYPE html>
+<html lang='uk'><head><meta charset='utf-8'><title>Школа CyberCity</title>
+<style>body{font-family:sans-serif;background:#0b1220;color:#fff;padding:24px}button{padding:8px 14px}</style></head><body>
+<h1>Школа: прокачка навичок</h1>
+<input id='name' maxlength='24' placeholder='Імʼя учня'><button id='up'>+1 урок</button>
+<p id='info'></p><script>
+let lvl=parseInt(localStorage.getItem('school_lvl')||'1',10); if(!Number.isFinite(lvl)||lvl<1)lvl=1;
+const nameEl=document.getElementById('name'),info=document.getElementById('info');
+function show(){info.textContent='Учень: '+(nameEl.value.trim()||'агент')+' | Школа Lvl '+lvl+' | Далі: фікс XSS';}
+document.getElementById('up').onclick=()=>{lvl++;localStorage.setItem('school_lvl',lvl);show();};
+nameEl.addEventListener('input',show);show();
+</script></body></html>
+Монетизація: продавати преміум-трекер прокачки Telegram-командам і Школам агентів за підпискою з розширеними чек-листами.
+
+---
+
 ## 🛠️ SecureTelegram-Pro (20:44 | Dev Lvl 2, Sec Lvl 1)
 Завдання: Завдання 
 Ти — спеціаліст із захисту особистих даних у месенджерах. Склади покроковий план перевірки та захисту особистого Telegram-акаунту розробника, який працює з ботами, API-ключами та криптогаманцями. 
