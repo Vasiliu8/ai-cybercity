@@ -2,6 +2,35 @@ import os, json, time, urllib.request
 from datetime import datetime
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
+TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
+
+def get_last_order():
+    if not TG_TOKEN or not TG_CHAT:
+        return ""
+    try:
+        u = "https://api." + "telegram.org/bot" + TG_TOKEN + "/getUpdates?limit=15"
+        res = json.loads(urllib.request.urlopen(u, timeout=15).read().decode())
+        for upd in reversed(res.get("result", [])):
+            msg = upd.get("message", {})
+            if str(msg.get("chat", {}).get("id")) == TG_CHAT and msg.get("text"):
+                txt = msg["text"].strip()
+                if not txt.startswith("/"):
+                    return txt
+    except:
+        pass
+    return ""
+
+def send_tg(text):
+    if not TG_TOKEN or not TG_CHAT:
+        return
+    try:
+        u = "https://api." + "telegram.org/bot" + TG_TOKEN + "/sendMessage"
+        payload = json.dumps({"chat_id": TG_CHAT, "text": text[:3900]}).encode("utf-8")
+        req = urllib.request.Request(u, data=payload, headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=15)
+    except:
+        pass
 
 def get_btc_price():
     try:
@@ -11,8 +40,7 @@ def get_btc_price():
         return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
-
-def get_working_model():
+        def get_working_model():
     try:
         host = "generativelanguage" + ".googleapis.com"
         m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
@@ -27,19 +55,20 @@ def get_working_model():
         pass
     return "models/gemini-3-flash-preview"
 
-def ask_city_council(btc):
+def ask_city_council(btc, order):
     if not API_KEY:
         return {}
     host = "generativelanguage" + ".googleapis.com"
     candidates = [get_working_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
+    order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна заробітку."
     prompt = (
-        f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). Напиши конкретний звіт дій за зміну 'від А до Я' українською. "
-        "Відповідай ТІЛЬКИ валідним JSON без markdown: "
-        '{"mayor":"Мер: поставив задачу на зміну (1 речення)",'
-        '"trader":"Трейдер: проаналізував BTC і відкрив/закрив демо-угоду з результатом (1 речення)",'
-        '"hacker":"Хакер: перевірив вразливості або Bug Bounty (1 речення)",'
-        '"worker":"Спеціаліст: створив конкретний контент або парсер на продаж (1 речення)",'
-        '"school":"Школа: проаналізувала роботу зміни і записала нове правило (1 речення)"}'
+        f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). {order_txt} "
+        "Відповідай ТІЛЬКИ валідним JSON українською без markdown: "
+        '{"mayor":"Мер: як розподілив задачу (1 речення)",'
+        '"trader":"Трейдер: аналіз BTC/демо-угода (1 речення)",'
+        '"hacker":"Хакер: перевірка безпеки/Bug Bounty (1 речення)",'
+        '"worker":"Спеціаліст: готовий продукт/пост/код по наказу (2-3 речення)",'
+        '"school":"Школа: новий висновок/правило (1 речення)"}'
     )
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     last_err = "503"
@@ -55,20 +84,20 @@ def ask_city_council(btc):
         except Exception as e:
             last_err = str(e)[:55]
             time.sleep(3)
-    err = "Всі сервери AI зайняті: " + last_err
+    err = "Сервери AI зайняті: " + last_err
     return {"mayor": err, "trader": err, "hacker": err, "worker": err, "school": err}
 
 old_logs = []
 try:
     with open("city_state.json", "r", encoding="utf-8") as f:
-        old_data = json.load(f)
-        old_logs = [l for l in old_data.get("logs", []) if "HTTP Error" not in l.get("text", "") and "Пауза API" not in l.get("text", "")]
+        old_logs = [l for l in json.load(f).get("logs", []) if "Пауза" not in l.get("text", "") and "HTTP Error" not in l.get("text", "")]
 except:
     pass
 
 btc = get_btc_price()
 now = datetime.now().strftime("%H:%M")
-ideas = ask_city_council(btc)
+order = get_last_order()
+ideas = ask_city_council(btc, order)
 
 mayor = ideas.get("mayor", "Координую роботу.")
 trader = ideas.get("trader", "Аналізую графік.")
@@ -100,3 +129,9 @@ state = {
 
 with open("city_state.json", "w", encoding="utf-8") as f:
     json.dump(state, f, ensure_ascii=False, indent=2)
+
+report = f"🏙️ Звіт AI CyberCity ({now}) | BTC: ${btc}\n"
+if order:
+    report += f"📌 Наказ: {order}\n\n"
+report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🎓 Школа: {school}"
+send_tg(report)
