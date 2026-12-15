@@ -1,8 +1,7 @@
-import os, json, time, urllib.request, xml.etree.ElementTree as ET
+import os, json, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GROQ_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
 
@@ -39,33 +38,13 @@ def save_to_warehouse(title, content, order_text):
         header = "# 📦 Склад готових робіт та коду AI CyberCity\n\n"
         body = old_content.replace(header, "").strip()
         stamp = get_kyiv_now().strftime("%d.%m.%Y %H:%M")
-        task_label = order_text if order_text else "Аналітика / Ініціатива відділу"
+        task_label = order_text if order_text else "Розробка відділу IT"
         new_entry = f"## 🛠️ {title} ({stamp})\nЗавдання: {task_label}\n\n{content.strip()}\n\n---\n\n"
         with open("products.md", "w", encoding="utf-8") as f:
             f.write(header + new_entry + body)
         return True
     except:
         return False
-
-def get_fresh_news():
-    feeds = [
-        ("Крипто", "https://cointelegraph.com"),
-        ("Кібербезпека", "https://feedburner.com"),
-        ("AI/Техно", "https://techcrunch.com")
-    ]
-    headlines = []
-    for tag, url in feeds:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            xml_data = urllib.request.urlopen(req, timeout=10).read()
-            root = ET.fromstring(xml_data)
-            items = root.findall(".//item/title")[:2]
-            for item in items:
-                if item.text:
-                    headlines.append(f"[{tag}] {item.text.strip()}")
-        except:
-            pass
-    return "\n".join(headlines) if headlines else "Свіжих RSS-новин зараз не отримано."
 
 def get_last_order():
     if not TG_TOKEN or not TG_CHAT:
@@ -103,22 +82,7 @@ def get_btc_price():
         return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
-def parse_ai_json(raw_txt):
-    ticks = chr(96) * 3
-    txt = raw_txt.strip()
-    if txt.startswith(ticks + "json"):
-        txt = txt[7:]
-    if txt.startswith(ticks):
-        txt = txt[3:]
-    if txt.endswith(ticks):
-        txt = txt[:-3]
-    start = txt.find("{")
-    end = txt.rfind("}")
-    if start != -1 and end != -1:
-        txt = txt[start:end+1]
-    return json.loads(txt.strip(), strict=False)
-
-def get_working_gemini_model():
+def get_working_model():
     try:
         host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
         m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
@@ -133,86 +97,44 @@ def get_working_gemini_model():
         pass
     return "models/gemini-3-flash-preview"
 
-def get_working_groq_model(base_url, headers):
-    try:
-        req = urllib.request.Request(base_url + "/models", headers=headers)
-        res = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
-        for m in res.get("data", []):
-            mid = m.get("id", "")
-            if "llama" in mid.lower() and "guard" not in mid.lower() and "vision" not in mid.lower():
-                return mid
-    except Exception as e:
-        print("Groq models err:", str(e)[:60])
-    return "llama-3.1-8b-instant"
-
-def ask_groq(prompt):
-    if not GROQ_KEY:
+def ask_city_council(btc, order, current_rules):
+    if not API_KEY:
         return None
-    base_url = "https://" + bytes([97, 112, 105, 46, 103, 114, 111, 113, 46, 99, 111, 109]).decode() + "/openai/v1"
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + GROQ_KEY,
-        "User-Agent": "Mozilla/5.0"
-    }
-    model_id = get_working_groq_model(base_url, headers)
-    payload = {
-        "model": model_id,
-        "messages": [
-            {"role": "system", "content": "You output ONLY valid JSON objects without any extra text."},
-            {"role": "user", "content": prompt}
-        ],
-        "temperature": 0.6
-    }
-    data = json.dumps(payload).encode("utf-8")
-    try:
-        req = urllib.request.Request(base_url + "/chat/completions", data=data, headers=headers)
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-            txt = res["choices"][0]["message"]["content"]
-            parsed = parse_ai_json(txt)
-            parsed["_engine"] = f"Groq ({model_id})"
-            return parsed
-    except Exception as e:
-        print("Groq error:", model_id, str(e)[:80])
-        return None
-
-def ask_city_council(btc, order, current_rules, news):
     host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
-    candidates = [get_working_gemini_model(), "models/gemini-3-flash-preview"]
+    candidates = [get_working_model(), "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
     order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
         f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
-        f"СВІЖІ НОВИНИ СВІТУ:\n{news}\n\n"
         f"ДІЮЧІ ЗАКОНИ ШКОЛИ:\n{current_rules}\n\n"
-        "Якщо наказ стосується створення сайту, коду, бота або великого поста/аналітики — запиши готовий код або текст у поле 'warehouse_code'. Якщо наказу немає, залиш 'warehouse_code' порожнім.\n"
+        "Якщо наказ стосується створення сайту, коду, бота, дизайну або великого тексту — Розробники або Спеціалісти ПОВИННІ написати повний, готовий до використання код чи детальний документ у полі 'warehouse_code'. Якщо наказу на код немає, залиш 'warehouse_code' порожнім.\n"
         "Відповідай ТІЛЬКИ валідним JSON українською без зовнішніх markdown-тегів: "
         '{"mayor":"Мер: як розподілив задачу (1 речення)",'
-        '"trader":"Трейдер: аналіз BTC та крипто-новин (1 речення)",'
-        '"hacker":"Хакер: огляд кібербезпеки зі свіжих новин / захист (1 речення)",'
+        '"trader":"Трейдер: аналіз BTC/демо-угода (1 речення)",'
+        '"hacker":"Хакер: перевірка безпеки/Bug Bounty (1 речення)",'
         '"worker":"Спеціаліст: короткий звіт про роботу (1-2 речення)",'
         '"dev":"Розробник: що саме спроєктував або написав (1-2 речення)",'
         '"school":"Школа: новий корисний висновок/правило для памʼяті (1 речення)",'
         '"warehouse_title":"Коротка назва готового коду або роботи",'
         '"warehouse_code":"Повний робочий код або великий текст для складу products.md (або порожній рядок)"}'
     )
-    if API_KEY:
-        data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-        for m_name in dict.fromkeys(candidates):
-            url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    res = json.loads(resp.read().decode("utf-8"))
-                    txt = res["candidates"][0]["content"]["parts"][0]["text"]
-                    parsed = parse_ai_json(txt)
-                    parsed["_engine"] = "Gemini"
-                    return parsed
-            except Exception as e:
-                print("Gemini error:", m_name, str(e)[:60])
-                time.sleep(2)
-    groq_res = ask_groq(prompt)
-    if groq_res:
-        return groq_res
+    data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+    ticks = chr(96) * 3
+    for m_name in dict.fromkeys(candidates):
+        url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if txt.startswith(ticks + "json"):
+                    txt = txt[7:]
+                if txt.startswith(ticks):
+                    txt = txt[3:]
+                if txt.endswith(ticks):
+                    txt = txt[:-3]
+                return json.loads(txt.strip(), strict=False)
+        except:
+            time.sleep(3)
     return None
 
 old_logs = list()
@@ -227,11 +149,9 @@ btc = get_btc_price()
 now = get_kyiv_now().strftime("%H:%M")
 order = get_last_order()
 current_rules = load_rules()
-fresh_news = get_fresh_news()
-ideas = ask_city_council(btc, order, current_rules, fresh_news)
+ideas = ask_city_council(btc, order, current_rules)
 
 if ideas:
-    engine = ideas.get("_engine", "AI")
     mayor = ideas.get("mayor", "Координую роботу.")
     trader = ideas.get("trader", "Аналізую графік.")
     hacker = ideas.get("hacker", "Перевіряю вразливості.")
@@ -259,7 +179,7 @@ if ideas:
     state = {
         "real": "$0.00",
         "demo": f"${round(1042.50 + (btc % 50), 2)}",
-        "school": f"Lvl 8 ({engine} + Новини)",
+        "school": "Lvl 6 (Склад коду активний)",
         "districts": [
             {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
             {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": school},
@@ -273,7 +193,8 @@ if ideas:
 
     with open("city_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
-    report = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{engine}] | BTC: ${btc}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}" + (f"\n\n📦 На склад (products.md) додано: {w_title}" if saved_to_warehouse else "")
+
+    report = f"🏙️ Звіт AI CyberCity ({now} Київ) | BTC: ${btc}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}" + (f"\n\n📦 На склад (products.md) додано: {w_title}" if saved_to_warehouse else "")
     tg_status = send_tg(report)
     state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
     with open("city_state.json", "w", encoding="utf-8") as f:
