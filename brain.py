@@ -13,8 +13,13 @@ def req_json(url, data=None, headers=None, timeout=45):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
-def get_news():
-    urls = [("Крипто", "https://cointelegraph.com"), ("Кібер", "https://feedburner.com"), ("AI", "https://techcrunch.com")]
+def get_market_and_trends():
+    # 1. Робочі RSS-стрічки новин та запитів ринку
+    urls = [
+        ("Крипто", "https://cointelegraph.com"),
+        ("AI/Стартапи", "https://techcrunch.com"),
+        ("Тренди розробки", "https://hnrss.org")
+    ]
     res = []
     for tag, u in urls:
         try:
@@ -22,7 +27,15 @@ def get_news():
             for item in ET.fromstring(xml_data).findall(".//item/title")[:2]:
                 if item.text: res.append(f"[{tag}] {item.text.strip()}")
         except: pass
-    return "\n".join(res) or "Без новин."
+
+    # 2. Живий індекс страху та жадібності для Трейдера
+    fng = "невідомо"
+    try:
+        fng_data = req_json("https://alternative.me", timeout=8)["data"][0]
+        fng = f"{fng_data['value']}/100 ({fng_data['value_classification']})"
+    except: pass
+
+    return ("\n".join(res) or "Без свіжих RSS."), fng
 
 def ask_ai(prompt):
     ticks = chr(96) * 3
@@ -31,32 +44,40 @@ def ask_ai(prompt):
         s, e = t.find("{"), t.rfind("}")
         return json.loads(t[s:e+1] if s != -1 and e != -1 else t, strict=False)
 
+    # 1. СПОЧАТКУ ШВИДКИЙ OPENROUTER
+    if OR_KEY:
+        or_url = "https://openrouter.ai"
+        try:
+            r = req_json(
+                or_url,
+                {"model": "openrouter/free", "messages": [{"role": "user", "content": prompt}]},
+                {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
+                35
+            )
+            ans = clean(r["choices"][0]["message"]["content"])
+            ans["_eng"] = "OpenRouter"
+            return ans
+        except: pass
+
+    # 2. РЕЗЕРВНИЙ GEMINI (з виправленим URL)
     if API_KEY:
-        g_url = "https://" + "https://googleapis.com" + "/v1beta/"
+        g_url = "https://googleapis.com"
         for m in ["models/gemini-2.5-flash", "models/gemini-3-flash-preview"]:
             try:
                 r = req_json(f"{g_url}{m}:generateContent?key={API_KEY}", {"contents": [{"parts": [{"text": prompt}]}]}, {"Content-Type": "application/json"}, 40)
                 ans = clean(r["candidates"][0]["content"]["parts"][0]["text"])
                 ans["_eng"] = "Gemini"
                 return ans
-            except: time.sleep(2)
+            except: time.sleep(1)
 
-    if OR_KEY:
-        or_url = "https://" + "openrouter.ai" + "/api/v1/chat/completions"
-        try:
-            r = req_json(or_url, {"model": "openrouter/free", "messages": [{"role": "user", "content": prompt}]}, {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"}, 45)
-            ans = clean(r["choices"][0]["message"]["content"])
-            ans["_eng"] = "OpenRouter"
-            return ans
-        except: pass
     return None
 
+# Живий курс BTC (з виправленим URL)
 btc = 95000.0
-cg_url = "https://" + "https://coingecko.com" + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
-try: btc = round(float(req_json(cg_url, timeout=10)["bitcoin"]["usd"]), 2)
+try: btc = round(float(req_json("https://coingecko.com", timeout=10)["bitcoin"]["usd"]), 2)
 except: pass
 
-tg_base = "https://" + "api.telegram.org" + "/bot" + TG_TOKEN
+tg_base = f"https://telegram.org{TG_TOKEN}"
 order = ""
 try:
     for u in reversed(req_json(f"{tg_base}/getUpdates?limit=10", timeout=10).get("result", [])):
@@ -67,13 +88,23 @@ except: pass
 
 rules = open("rules.txt", encoding="utf-8").read().strip() if os.path.exists("rules.txt") else "1. Розвивати місто."
 now = kyiv_now().strftime("%H:%M")
-prompt = f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). Наказ: '{order or 'Планова зміна'}'.\nНовини:\n{get_news()}\nЗакони:\n{rules}\nЯкщо треба код/сайт/великий текст — пиши в 'w_code'. Відповідай ТІЛЬКИ валідним JSON українською: {{\"mayor\":\"Мер (1 реч)\",\"trader\":\"Трейдер (1 реч)\",\"hacker\":\"Хакер (1 реч)\",\"worker\":\"Спеціаліст (1-2 реч)\",\"dev\":\"Розробник (1-2 реч)\",\"school\":\"Школа: новий висновок (1 реч)\",\"w_title\":\"Назва роботи\",\"w_code\":\"Код/текст для складу або пусто\"}}"
+trends_text, fng_index = get_market_and_trends()
+
+# Продуктовий промпт, орієнтований на монетизацію та готові інструменти
+prompt = (
+    f"Ти 6 AI-агентів кібер-міста (BTC=${btc}, Fear&Greed={fng_index}). Наказ: '{order or 'Планова зміна: створити корисний платний мікро-інструмент або скрипт на продаж на основі трендів'}'.\n"
+    f"Свіжі тренди та новини:\n{trends_text}\n"
+    f"Закони Школи:\n{rules}\n"
+    f"ГОЛОВНЕ ПРАВИЛО: у поле 'w_code' пиши ТІЛЬКИ готовий робочий код (Python/JS) або готовий до публікації комерційний продукт (скрипт бота, парсер, торговий індикатор) + коротку інструкцію як на ньому заробити. Ніякої води!\n"
+    f"Відповідай ТІЛЬКИ валідним JSON українською: "
+    f"{{\"mayor\":\"Мер: фокус на монетизації (1 реч)\",\"trader\":\"Трейдер: аналіз настроїв ринку по BTC і F&G без вигадок (1 реч)\",\"hacker\":\"Хакер: аудит безпеки продукту (1 реч)\",\"worker\":\"Спеціаліст: ідея упаковки та продажу (1-2 реч)\",\"dev\":\"Розробник: суть створеного коду (1-2 реч)\",\"school\":\"Школа: новий висновок (1 реч)\",\"w_title\":\"Назва комерційного продукту\",\"w_code\":\"Готовий код продукту + інструкція монетизації\"}}"
+)
 
 ideas = ask_ai(prompt)
 if ideas:
     eng = ideas.get("_eng", "AI")
     m, t, h, w, d, s = ideas.get("mayor",""), ideas.get("trader",""), ideas.get("hacker",""), ideas.get("worker",""), ideas.get("dev",""), ideas.get("school","")
-    wt, wc = ideas.get("w_title", "Робота IT"), ideas.get("w_code", "")
+    wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "")
 
     if len(s) > 10 and s not in rules:
         open("rules.txt", "a", encoding="utf-8").write(f"\n- [{now}] {s}")
@@ -81,14 +112,14 @@ if ideas:
     saved = False
     if len(wc.strip()) > 20:
         old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity\n\n", "") if os.path.exists("products.md") else ""
-        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now})\nЗавдання: {order or 'Ініціатива'}\n\n{wc.strip()}\n\n---\n\n{old_p}")
+        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now})\nЗавдання: {order or 'Авто-генерація продукту'}\n\n{wc.strip()}\n\n---\n\n{old_p}")
         saved = True
 
     old_logs = [l for l in json.load(open("city_state.json", encoding="utf-8")).get("logs", []) if "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "")] if os.path.exists("city_state.json") else []
-    logs = [{"time": now, "text": f"[{k}] {v}"} for k, v in [("Мерія", m), ("Біржа", f"BTC: ${btc}. {t}"), ("Хакери", h), ("Спеціалісти", w), ("Розробники", d), ("Школа", s)]]
+    logs = [{"time": now, "text": f"[{k}] {v}"} for k, v in [("Мерія", m), ("Біржа", f"BTC: ${btc} | F&G: {fng_index}. {t}"), ("Хакери", h), ("Спеціалісти", w), ("Розробники", d), ("Школа", s)]]
     if saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
 
-    rep = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{eng}] | BTC: ${btc}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {m}\n📈 Біржа: {t}\n💻 Хакери: {h}\n🏭 Спеціалісти: {w}\n🛠️ Розробники: {d}\n🎓 Школа: {s}" + (f"\n\n📦 Додано в products.md: {wt}" if saved else "")
+    rep = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{eng}] | BTC: ${btc} | F&G: {fng_index}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {m}\n📈 Біржа: {t}\n💻 Хакери: {h}\n🏭 Спеціалісти: {w}\n🛠️ Розробники: {d}\n🎓 Школа: {s}" + (f"\n\n📦 Додано в products.md: {wt}" if saved else "")
     tg_st = "TG: надіслано!"
     try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
     except Exception as e: tg_st = f"TG помилка: {str(e)[:40]}"
