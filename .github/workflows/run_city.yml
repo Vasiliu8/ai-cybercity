@@ -1,0 +1,25 @@
+name: AI City Life
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-agents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run AI Agents
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python brain.py
+      - name: Update City State
+        run: |
+          git config user.name "AI Mayor"
+          git config user.email "mayor@aicity.local"
+          git add city_state.json
+          git commit -m "City cycle update" || exit 0
+          git push
