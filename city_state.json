@@ -1,6 +1,6 @@
 {
   "real": "$0.00",
-  "demo": "$1069.5",
+  "demo": "$1067.5",
   "school": "Lvl 4 (Активна)",
   "districts": [
     {
@@ -10,7 +10,7 @@
       "color": "#06b6d4",
       "x": 0.5,
       "y": 0.5,
-      "task": "Пауза AI: HTTP Error 404: Not Found"
+      "task": "Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "school",
@@ -19,16 +19,16 @@
       "color": "#8b5cf6",
       "x": 0.22,
       "y": 0.25,
-      "task": "Пауза AI: HTTP Error 404: Not Found"
+      "task": "Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "crypto",
       "name": "📈 Біржа",
-      "agent": "Крипто-трейдери (BTC $45327.0)",
+      "agent": "Крипто-трейдери (BTC $45375.0)",
       "color": "#f59e0b",
       "x": 0.78,
       "y": 0.25,
-      "task": "Пауза AI: HTTP Error 404: Not Found"
+      "task": "Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "hackers",
@@ -37,7 +37,7 @@
       "color": "#ef4444",
       "x": 0.22,
       "y": 0.75,
-      "task": "Пауза AI: HTTP Error 404: Not Found"
+      "task": "Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
       "id": "workers",
@@ -46,29 +46,29 @@
       "color": "#10b981",
       "x": 0.78,
       "y": 0.75,
-      "task": "Пауза AI: HTTP Error 404: Not Found"
+      "task": "Пауза AI: HTTP Error 503: Service Unavailable"
     }
   ],
   "logs": [
     {
-      "time": "11:55",
-      "text": "[Мерія] Пауза AI: HTTP Error 404: Not Found"
+      "time": "12:02",
+      "text": "[Мерія] Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
-      "time": "11:55",
-      "text": "[Біржа] BTC: $45327.0. Пауза AI: HTTP Error 404: Not Found"
+      "time": "12:02",
+      "text": "[Біржа] BTC: $45375.0. Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
-      "time": "11:55",
-      "text": "[Хакери] Пауза AI: HTTP Error 404: Not Found"
+      "time": "12:02",
+      "text": "[Хакери] Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
-      "time": "11:55",
-      "text": "[Спеціалісти] Пауза AI: HTTP Error 404: Not Found"
+      "time": "12:02",
+      "text": "[Спеціалісти] Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
-      "time": "11:55",
-      "text": "[Школа] Пауза AI: HTTP Error 404: Not Found"
+      "time": "12:02",
+      "text": "[Школа] Пауза AI: HTTP Error 503: Service Unavailable"
     },
     {
       "time": "11:41",
