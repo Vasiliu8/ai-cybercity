@@ -133,13 +133,30 @@ def get_working_gemini_model():
         pass
     return "models/gemini-3-flash-preview"
 
+def get_working_groq_model(base_url, headers):
+    try:
+        req = urllib.request.Request(base_url + "/models", headers=headers)
+        res = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+        for m in res.get("data", []):
+            mid = m.get("id", "")
+            if "llama" in mid.lower() and "guard" not in mid.lower() and "vision" not in mid.lower():
+                return mid
+    except Exception as e:
+        print("Groq models err:", str(e)[:60])
+    return "llama-3.1-8b-instant"
+
 def ask_groq(prompt):
     if not GROQ_KEY:
         return None
-    parts = ["https://", "api", ".", "groq", ".", "com", "/openai/v1/chat/completions"]
-    url = "".join(parts)
+    base_url = "".join(["https://", "api", ".", "groq", ".", "com", "/openai/v1"])
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + GROQ_KEY,
+        "User-Agent": "Mozilla/5.0"
+    }
+    model_id = get_working_groq_model(base_url, headers)
     payload = {
-        "model": "llama-3.3-70b-versatile",
+        "model": model_id,
         "messages": [
             {"role": "system", "content": "You output ONLY valid JSON objects without any extra text."},
             {"role": "user", "content": prompt}
@@ -147,21 +164,16 @@ def ask_groq(prompt):
         "temperature": 0.6
     }
     data = json.dumps(payload).encode("utf-8")
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + GROQ_KEY,
-        "User-Agent": "Mozilla/5.0"
-    }
     try:
-        req = urllib.request.Request(url, data=data, headers=headers)
-        with urllib.request.urlopen(req, timeout=40) as resp:
+        req = urllib.request.Request(base_url + "/chat/completions", data=data, headers=headers)
+        with urllib.request.urlopen(req, timeout=45) as resp:
             res = json.loads(resp.read().decode("utf-8"))
             txt = res["choices"][0]["message"]["content"]
             parsed = parse_ai_json(txt)
-            parsed["_engine"] = "Groq Llama-3.3"
+            parsed["_engine"] = f"Groq ({model_id})"
             return parsed
     except Exception as e:
-        print("Groq error:", str(e)[:80])
+        print("Groq error:", model_id, str(e)[:80])
         return None
 
 def ask_city_council(btc, order, current_rules, news):
@@ -189,7 +201,7 @@ def ask_city_council(btc, order, current_rules, news):
             url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
             req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
             try:
-                with urllib.request.urlopen(req, timeout=30) as resp:
+                with urllib.request.urlopen(req, timeout=60) as resp:
                     res = json.loads(resp.read().decode("utf-8"))
                     txt = res["candidates"][0]["content"]["parts"][0]["text"]
                     parsed = parse_ai_json(txt)
@@ -262,7 +274,7 @@ if ideas:
     with open("city_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
-    report = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{engine}] | BTC: ${btc}\n"
+report = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{engine}] | BTC: ${btc}\n"
     if order:
         report += f"📌 Наказ: {order}\n\n"
     report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
