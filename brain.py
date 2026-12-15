@@ -40,7 +40,7 @@ def get_btc_price():
         return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
-        def get_working_model():
+def get_working_model():
     try:
         host = "generativelanguage" + ".googleapis.com"
         m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
