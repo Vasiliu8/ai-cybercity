@@ -82,7 +82,7 @@ btc = 95000.0
 try: btc = round(float(req_json("https://coingecko.com", timeout=10)["bitcoin"]["usd"]), 2)
 except: pass
 
-tg_base = f"https://telegram.org{TG_TOKEN}"
+tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
 order = ""
 try:
     for u in reversed(req_json(f"{tg_base}/getUpdates?limit=10", timeout=10).get("result", [])):
