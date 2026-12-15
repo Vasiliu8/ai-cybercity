@@ -1,150 +1,7 @@
-import os, json, time, urllib.request
-from datetime import datetime
-
-API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
-TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
-
-def load_rules():
-    try:
-        with open("rules.txt", "r", encoding="utf-8") as f:
-            return f.read().strip()
-    except:
-        return "1. Розвивати місто та виконувати накази Архітектора."
-
-def save_new_rule(new_rule, existing_rules):
-    if not new_rule or "зайняті" in new_rule or "Оновлюю правила" in new_rule:
-        return
-    clean_rule = new_rule.replace("Школа:", "").strip()
-    if len(clean_rule) > 10 and clean_rule not in existing_rules:
-        try:
-            with open("rules.txt", "a", encoding="utf-8") as f:
-                stamp = datetime.now().strftime("%d.%m %H:%M")
-                f.write(f"\n- [{stamp}] {clean_rule}")
-        except:
-            pass
-
-def get_last_order():
-    if not TG_TOKEN or not TG_CHAT:
-        return ""
-    try:
-        u = "https://api." + "telegram.org/bot" + TG_TOKEN + "/getUpdates?limit=15"
-        res = json.loads(urllib.request.urlopen(u, timeout=15).read().decode())
-        for upd in reversed(res.get("result", [])):
-            msg = upd.get("message", {})
-            if str(msg.get("chat", {}).get("id")) == TG_CHAT and msg.get("text"):
-                txt = msg["text"].strip()
-                if not txt.startswith("/"):
-                    return txt
-    except:
-        pass
-    return ""
-
-def send_tg(text):
-    if not TG_TOKEN or not TG_CHAT:
-        return "TG: немає токена або ID"
-    try:
-        u = "https://api." + "telegram.org/bot" + TG_TOKEN + "/sendMessage"
-        payload = json.dumps({"chat_id": TG_CHAT, "text": text[:3900]}).encode("utf-8")
-        req = urllib.request.Request(u, data=payload, headers={"Content-Type": "application/json"})
-        urllib.request.urlopen(req, timeout=15)
-        return "TG: успішно надіслано!"
-    except Exception as e:
-        return "TG помилка: " + str(e)[:60]
-
-def get_btc_price():
-    try:
-        c1 = "https://api." + "coingecko.com"
-        c2 = "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
-        req = urllib.request.urlopen(c1 + c2, timeout=15)
-        return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
-    except:
-        return 95000.0
-
-def get_working_model():
-    try:
-        host = "generativelanguage" + ".googleapis.com"
-        m_url = "https://" + host + "/v1beta/models?key=" + API_KEY
-        req = urllib.request.urlopen(m_url, timeout=15)
-        models = json.loads(req.read().decode()).get("models", [])
-        for m in models:
-            name = m.get("name", "")
-            methods = m.get("supportedGenerationMethods", [])
-            if "generateContent" in methods and "flash" in name and "audio" not in name and "image" not in name and "2.0" not in name and "2.5" not in name:
-                return name
-    except:
-        pass
-    return "models/gemini-3-flash-preview"
-
-def ask_city_council(btc, order, current_rules):
-    if not API_KEY:
-        return {}
-    host = "generativelanguage" + ".googleapis.com"
-    candidates = [get_working_model(), "models/gemini-2.5-flash-lite", "models/gemini-2.5-flash", "models/gemini-3-flash-preview"]
-    order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
-    prompt = (
-        f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
-        f"ДІЮЧІ ЗАКОНИ ШКОЛИ (враховуй їх і не дублюй):\n{current_rules}\n\n"
-        "Відповідай ТІЛЬКИ валідним JSON українською без markdown: "
-        '{"mayor":"Мер: як розподілив задачу (1 речення)",'
-        '"trader":"Трейдер: аналіз BTC/демо-угода (1 речення)",'
-        '"hacker":"Хакер: перевірка безпеки/Bug Bounty (1 речення)",'
-        '"worker":"Спеціаліст: готовий продукт/пост по наказу (2-3 речення)",'
-        '"dev":"Розробник: конкретна ідея або фіча для покращення сайту чи Telegram-бота (1-2 речення)",'
-        '"school":"Школа: новий корисний висновок/правило для запису в памʼять (1 речення)"}'
-    )
-    data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    last_err = "503"
-    for m_name in dict.fromkeys(candidates):
-        url = "https://" + host + "/v1beta/" + m_name + ":generateContent?key=" + API_KEY
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                res = json.loads(resp.read().decode("utf-8"))
-                txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-                txt = txt.replace("`json", "").replace("```", "").strip()
-                return json.loads(txt)
-        except Exception as e:
-            last_err = str(e)[:55]
-            time.sleep(3)
-    err = "Сервери AI зайняті: " + last_err
-    return {"mayor": err, "trader": err, "hacker": err, "worker": err, "dev": err, "school": err}
-
-old_logs = []
-try:
-    with open("city_state.json", "r", encoding="utf-8") as f:
-        old_logs = [l for l in json.load(f).get("logs", []) if "Пауза" not in l.get("text", "") and "HTTP Error" not in l.get("text", "")]
-except:
-    pass
-
-btc = get_btc_price()
-now = datetime.now().strftime("%H:%M")
-order = get_last_order()
-current_rules = load_rules()
-ideas = ask_city_council(btc, order, current_rules)
-
-mayor = ideas.get("mayor", "Координую роботу.")
-trader = ideas.get("trader", "Аналізую графік.")
-hacker = ideas.get("hacker", "Перевіряю вразливості.")
-worker = ideas.get("worker", "Готую контент.")
-dev = ideas.get("dev", "Проєктую оновлення сайту та бота.")
-school = ideas.get("school", "Оновлюю правила.")
-
-save_new_rule(school, current_rules)
-
-new_logs = [
-    {"time": now, "text": "[Мерія] " + mayor},
-    {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
-    {"time": now, "text": "[Хакери] " + hacker},
-    {"time": now, "text": "[Спеціалісти] " + worker},
-    {"time": now, "text": "[Розробники] " + dev},
-    {"time": now, "text": "[Школа] " + school}
-]
-
 state = {
     "real": "$0.00",
     "demo": f"${round(1042.50 + (btc % 50), 2)}",
-    "school": "Lvl 5 (Автономна)",
+    "school": "Lvl 6 (Склад коду активний)",
     "districts": [
         {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
         {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": school},
@@ -163,6 +20,9 @@ report = f"🏙️ Звіт AI CyberCity ({now}) | BTC: ${btc}\n"
 if order:
     report += f"📌 Наказ: {order}\n\n"
 report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
+if saved_to_warehouse:
+    report += f"\n\n📦 На склад (products.md) додано: {w_title}"
+
 tg_status = send_tg(report)
 state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
 with open("city_state.json", "w", encoding="utf-8") as f:
