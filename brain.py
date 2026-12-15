@@ -12,20 +12,32 @@ def get_btc_price():
     except:
         return 95000.0
 
+def get_working_model():
+    try:
+        m_url = "https://generativelanguage." + "https://googleapis.com" + API_KEY
+        req = urllib.request.urlopen(m_url, timeout=15)
+        models = json.loads(req.read().decode()).get("models", [])
+        for m in models:
+            name = m.get("name", "")
+            if "flash" in name and "generateContent" in m.get("supportedGenerationMethods", []):
+                return name
+    except:
+        pass
+    return "models/gemini-2.5-flash"
+
 def ask_city_council(btc):
     if not API_KEY:
         return {}
-    p1 = "https://" + "generativelanguage"
-    p2 = ".googleapis.com" + "/v1beta/models/"
-    p3 = "gemini-2.5-flash-lite:generateContent?key="
-    url = p1 + p2 + p3 + API_KEY
+    model_name = get_working_model()
+    url = "https://generativelanguage." + "https://googleapis.com" + model_name + ":generateContent?key=" + API_KEY
     prompt = (
-        f"Ти симулятор 5 AI-агентів міста (BTC=${btc}). Відповідай ТІЛЬКИ валідним JSON без markdown: "
-        '{"mayor":"наказ Мера на 1 речення українською",'
-        '"trader":"торговий сигнал Трейдера по BTC на 1 речення українською",'
-        '"hacker":"ідея пошуку багів Bug Bounty від Хакера на 1 речення українською",'
-        '"worker":"ідея швидкого фріланс-заробітку від Спеціаліста на 1 речення українською",'
-        '"school":"нове правило від Ментора Школи на 1 речення українською"}'
+        f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). Напиши конкретний звіт дій за зміну 'від А до Я' українською. "
+        "Відповідай ТІЛЬКИ валідним JSON без markdown: "
+        '{"mayor":"Мер: поставив задачу на зміну (1 речення)",'
+        '"trader":"Трейдер: проаналізував BTC і відкрив/закрив демо-угоду з результатом (1 речення)",'
+        '"hacker":"Хакер: перевірив вразливості або Bug Bounty (1 речення)",'
+        '"worker":"Спеціаліст: створив конкретний контент або парсер на продаж (1 речення)",'
+        '"school":"Школа: проаналізувала роботу зміни і записала нове правило (1 речення)"}'
     )
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -36,8 +48,16 @@ def ask_city_council(btc):
             txt = txt.replace("`json", "").replace("```", "").strip()
             return json.loads(txt)
     except Exception as e:
-        err = "Очікування черги AI: " + str(e)[:50]
+        err = "Пауза AI: " + str(e)[:60]
         return {"mayor": err, "trader": err, "hacker": err, "worker": err, "school": err}
+
+old_logs = []
+try:
+    with open("city_state.json", "r", encoding="utf-8") as f:
+        old_data = json.load(f)
+        old_logs = [l for l in old_data.get("logs", []) if "HTTP Error" not in l.get("text", "") and "Пауза API" not in l.get("text", "")]
+except:
+    pass
 
 btc = get_btc_price()
 now = datetime.now().strftime("%H:%M")
@@ -48,6 +68,14 @@ trader = ideas.get("trader", "Аналізую графік.")
 hacker = ideas.get("hacker", "Перевіряю вразливості.")
 worker = ideas.get("worker", "Готую контент.")
 school = ideas.get("school", "Оновлюю правила.")
+
+new_logs = [
+    {"time": now, "text": "[Мерія] " + mayor},
+    {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
+    {"time": now, "text": "[Хакери] " + hacker},
+    {"time": now, "text": "[Спеціалісти] " + worker},
+    {"time": now, "text": "[Школа] " + school}
+]
 
 state = {
     "real": "$0.00",
@@ -60,13 +88,7 @@ state = {
         {"id": "hackers", "name": "💻 Хакери", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.75, "task": hacker},
         {"id": "workers", "name": "🏭 Спеціалісти", "agent": "Кодери та Контент", "color": "#10b981", "x": 0.78, "y": 0.75, "task": worker}
     ],
-    "logs": [
-        {"time": now, "text": "[Мерія] " + mayor},
-        {"time": now, "text": f"[Біржа] BTC: ${btc}. " + trader},
-        {"time": now, "text": "[Хакери] " + hacker},
-        {"time": now, "text": "[Спеціалісти] " + worker},
-        {"time": now, "text": "[Школа] " + school}
-    ]
+    "logs": (new_logs + old_logs)[:40]
 }
 
 with open("city_state.json", "w", encoding="utf-8") as f:
