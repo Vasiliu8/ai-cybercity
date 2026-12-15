@@ -24,6 +24,6 @@ jobs:
         run: |
           git config user.name "AI Mayor"
           git config user.email "mayor@aicity.local"
-          git add city_state.json rules.txt products.md
+          git add .
           git commit -m "City cycle update" || exit 0
           git push
