@@ -81,6 +81,66 @@ def ask_ai(prompt):
 
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
+    
+    def save_and_send_site(html_code, chat_id, token):
+    now_str = kyiv_now().strftime('%H%M')
+    filename = f"site_{now_str}.html"
+    
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(html_code)
+        
+    tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
+    url = f"{tg_base}{token}/sendDocument"
+    
+    boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+    with open(filename, "rb") as doc:
+        file_content = doc.read()
+        
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="caption"\r\n\r\n🌐 Новий 3-сторінковий сайт: {filename}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
+        f"Content-Type: text/html\r\n\r\n"
+    ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            r.read()
+    except Exception as e:
+        print(f"Помилка відправки сайту в Telegram: {e}")
+        
+    return filename
+    def generate_full_site(topic):
+    prompt = f"""Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".
+    Вимоги:
+    1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі.
+    2. Реалізуй 3 повноцінні сторінки (Головна, Послуги/Продукти, Про нас/Контакти) з миттєвим перемиканням без перезавантаження (через JS-вкладки).
+    3. Додай гарний сучасний дизайн, анімації, адаптивність та інтерактивні елементи.
+    4. Пиши код повністю від А до Я, без скорочень чи коментарів типу "// тут ваш код".
+    5. Поверни ТІЛЬКИ чистий HTML-код, починаючи з <!DOCTYPE html> і закінчуючи </html>. Без жодних пояснень чи markdown-тегів
+    if API_KEY:
+        g_url = "https://" + "".join(["generativelanguage", ".googleapis", ".com/v1beta/"])
+        try:
+            r = req_json(f"{g_url}models/gemini-2.5-flash:generateContent?key={API_KEY}", {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"maxOutputTokens": 8192}
+            })
+            html = r["candidates"][0]["content"]["parts"][0]["text"]
+            ticks = chr(96) * 3
+            html = html.replace(ticks + "html", "").replace(ticks, "").strip()
+            if "<html" in html.lower():
+                return html
+        except Exception as e:
+            print(f"Помилка генерації сайту: {e}")
+    return None
 
 # Живий курс BTC (з виправленим URL)
 btc = 95000.0
@@ -197,20 +257,27 @@ if ideas:
     )
 
     state = {
-        "real": "$0.00",
-        "demo": f"${round(1042.50 + (btc % 50), 2)}",
-        "school": f"Lvl {levels['school']} ({eng})",
-        "last_order": order if order else last_order,
-        "levels": levels,
-        "routes": active_routes,
-        "districts": [
-            {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": m},
-            {"id": "school", "name": f"🎓 Школа (Lvl {levels['school']})", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": s},
-            {"id": "crypto", "name": f"📈 Біржа (Lvl {levels['crypto']})", "agent": f"Крипто-трейдери (BTC ${btc})", "color": "#f59e0b", "x": 0.78, "y": 0.22, "task": t},
-            {"id": "hackers", "name": f"💻 Хакери (Lvl {levels['hackers']})", "agent": "Етичні хакери (OSINT)", "color": "#ef4444", "x": 0.22, "y": 0.78, "task": h},
-            {"id": "workers", "name": f"🏭 Спеціалісти (Lvl {levels['workers']})", "agent": "Контент та Аналітика", "color": "#10b981", "x": 0.78, "y": 0.78, "task": w},
-            {"id": "dev", "name": f"🛠️ Розробники (Lvl {levels['dev']})", "agent": "Архітектори Сайту та Бота", "color": "#3b82f6", "x": 0.5, "y": 0.85, "task": d}
-        ],
-        "logs": (logs + old_logs)[:40]
-    }
-    json.dump(state, open("city_state.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    "time": now,
+    "btc": round(btc, 2),
+    "fng": fng,
+    "weather": weather,
+    "active_routes": active_routes,
+    "districts": [
+        {"id": "mayor", "name": "🏛 Мерія", "agent": "Головний Архітектор (Мер)", "color": "#ffd700", "x": 0, "y": 0, "lvl": 99, "task": m_task},
+        {"id": "school", "name": f"🎓 Школа Lvl {levels['school']}", "agent": "Магістр і Учні", "color": "#a855f7", "x": -110, "y": -80, "lvl": levels["school"], "task": d_tasks["school"]},
+        {"id": "crypto", "name": f"📈 Біржа Lvl {levels['crypto']}", "agent": "Крипто-Аналітик ЦБ", "color": "#00ff88", "x": 110, "y": -80, "lvl": levels["crypto"], "task": d_tasks["crypto"]},
+        {"id": "hackers", "name": f"💻 Хакери Lvl {levels['hackers']}", "agent": "Етичний хакер (Кібербезпека)", "color": "#ff0055", "x": -110, "y": 80, "lvl": levels["hackers"], "task": d_tasks["hackers"]},
+        {"id": "workers", "name": f"🏗 Промисловість Lvl {levels['workers']}", "agent": "Інженер-Будівельник", "color": "#ffaa00", "x": 110, "y": 80, "lvl": levels["workers"], "task": d_tasks["workers"]},
+        {"id": "dev", "name": f"🚀 Розробники Lvl {levels['dev']}", "agent": "Архітектор Сайту та Коду", "color": "#00f3ff", "x": 0, "y": 140, "lvl": levels["dev"], "task": d_tasks["dev"]}
+    ],
+    "logs": (logs + old_logs)[:40]
+}
+json.dump(state, open("city_state.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+# Генерація та відправка 3-сторінкового сайту в Telegram
+if not is_quiet_mode:
+    topic = state.get("task", "Сучасний веб-проєкт AI CyberCity")
+    html_code = generate_full_site(topic)
+    if html_code and TG_TOKEN and TG_CHAT:
+        saved_file = save_and_send_site(html_code, TG_CHAT, TG_TOKEN)
+        print(f"Сайт збережено та відправлено: {saved_file}")
