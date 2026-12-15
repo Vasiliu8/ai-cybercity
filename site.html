@@ -1,1 +1,1095 @@
-<!DOCTYPE html><html lang='uk'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Мер Аудит</title><style>body{font-family:Arial,sans-serif;background:#121212;color:#e0e0e0;transition:background .3s,color .3s;}body.light{background:#ffffff;color:#111;}header{display:flex;justify-content:space-between;align-items:center;padding:1rem;background:#1f1f1f;flex-wrap:wrap;}button{background:#444;color:#fff;border:none;padding:.5rem 1rem;cursor:pointer;}main{max-width:1000px;margin:auto;padding:1rem;}section{background:#1f1f1f;border-radius:8px;padding:1rem;margin-bottom:1rem;}body.light section{background:#f0f0f0;}ul,ol{margin:0;padding-left:1.5rem;}li{margin:.5rem 0;}input,textarea{padding:.5rem;width:100%;box-sizing:border-box;}button{padding:.5rem 1rem;cursor:pointer;}#taskList li{display:flex;justify-content:space-between;}</style></head><body><header><h1>Мер Аудит: Self-Improvement Hackathon</h1><button onclick='toggleTheme()'>Перемкнути тему</button></header><main><section><h2>Єдиний беклог задач</h2><ul id='backlog'></ul></section><section><h2>Структура пам'яті Школи</h2><pre>Школа ├── Розробники ├── Dev Lvl 4 └── Хакери └── Lvl 2</pre></section><section><h2>Python-модуль: Fear&Greed + черга завдань</h2><pre>import time def get_fg(): try: import requests r=requests.get('https://api.example/fg') r.raise_for_status() return r.json()['fear_greed'] except: return None task_queue=[] def enqueue(task): task_queue.append(task) def next_task(): return task_queue.pop(0) if task_queue else None</pre></section><section><h2>Fear&Greed та черга завдань</h2><div id='fg'>Завантаження...</div><button onclick='refreshFG()'>Оновити</button><input id='taskInput' placeholder='Задача'><button onclick='addTask()'>Додати</button><ul id='taskList'></ul></section></main><script>function toggleTheme(){document.body.classList.toggle('light');}function refreshFG(){setTimeout(function(){var el=document.getElementById('fg');el.textContent='Fear&Greed: 0.72 (Ємія)';},500);}function addTask(){var input=document.getElementById('taskInput');var task=input.value.trim();if(task){var list=document.getElementById('taskList');var li=document.createElement('li');li.textContent=task;var del=document.createElement('button');del.textContent='Видалити';del.onclick=function(){li.remove();};li.appendChild(del);list.appendChild(li);input.value='';}else{alert('Введіть задачу');}}var backlog=[['P0','Виправити XSS'],['P0','Виправити отримання Fear&Greed'],['P1','Додати чергу завдань'],['P1','Покращити пам'яті Школи'],['P2','Інтеграція у єдиний файл']];var b=document.getElementById('backlog');backlog.forEach(function(x){var li=document.createElement('li');li.textContent=x[0]+' - '+x[1];b.appendChild(li);});refreshFG();</script></body></html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoPulse Pro | Крипто-трейдинг та аналітика</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #05050a;
+    --panel: rgba(15, 15, 26, 0.7);
+    --panel-border: rgba(0, 242, 255, 0.15);
+    --accent: #00f2ff;
+    --accent-glow: rgba(0, 242, 255, 0.4);
+    --accent2: #ff00ff;
+    --success: #00ff41;
+    --danger: #ff0055;
+    --text: #e0e0ff;
+    --muted: #8888a0;
+    --border: rgba(0, 242, 255, 0.2);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(0, 242, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: -1;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.page {
+    display: none;
+    animation: fadeIn 0.5s ease forwards;
+}
+
+.page.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(5, 5, 10, 0.85);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 2rem;
+}
+
+.nav-brand {
+    font-weight: 900;
+    font-size: 1.35rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-shadow: 0 0 12px var(--accent-glow);
+}
+
+.nav-links {
+    display: flex;
+    gap: 2.2rem;
+    list-style: none;
+}
+
+.nav-links a {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: 0.3s;
+    position: relative;
+}
+
+.nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: 0.3s;
+    box-shadow: 0 0 8px var(--accent);
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: var(--accent);
+    text-shadow: 0 0 10px var(--accent-glow);
+}
+
+.nav-links a.active::after {
+    width: 100%;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 90px 1.5rem 4rem;
+}
+
+.section-title {
+    font-size: 2.2rem;
+    text-align: center;
+    margin-bottom: 3rem;
+    color: var(--accent);
+    text-shadow: 0 0 15px var(--accent-glow);
+    letter-spacing: 1px;
+}
+
+/* ---------- HOME ---------- */
+
+.hero {
+    text-align: center;
+    padding: 4rem 0 3rem;
+}
+
+.hero h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    color: var(--text);
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    position: relative;
+    display: inline-block;
+}
+
+.hero h1::after {
+    content: 'CRYPTOPULSE PRO';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    color: var(--accent2);
+    clip-path: polygon(0 0, 45% 0, 45% 100%, 0 100%);
+    animation: glitch 3s infinite;
+}
+
+@keyframes glitch {
+    0% { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); }
+    20% { clip-path: polygon(0 0, 60% 0, 60% 100%, 0 100%); }
+    40% { clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%); }
+    60% { clip-path: polygon(0 0, 70% 0, 70% 100%, 0 100%); }
+    80% { clip-path: polygon(0 0, 20% 0, 20% 100%, 0 100%); }
+    100% { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); }
+}
+
+.hero p {
+    color: var(--muted);
+    font-size: 1.1rem;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.calculator-section,
+.signals-section {
+    margin-top: 3rem;
+}
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 2rem;
+    backdrop-filter: blur(12px);
+    transition: 0.4s;
+}
+
+.card:hover {
+    border-color: var(--border);
+    transform: translateY(-6px);
+    box-shadow: 0 0 30px rgba(0, 242, 255, 0.08);
+}
+
+.calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+}
+
+.calc-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.calc-group label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.calc-group input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+    transition: 0.3s;
+}
+
+.calc-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.calc-group select {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+}
+
+.result-box {
+    background: rgba(0, 242, 255, 0.08);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-top: 1rem;
+}
+
+.result-box .label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+}
+
+.result-box .value {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-top: 0.4rem;
+}
+
+.value.profit {
+    color: var(--success);
+    text-shadow: 0 0 12px rgba(0, 255, 65, 0.4);
+}
+
+.value.loss {
+    color: var(--danger);
+    text-shadow: 0 0 12px rgba(255, 0, 85, 0.4);
+}
+
+.table-wrap {
+    overflow-x: auto;
+    margin-top: 1rem;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--panel-border);
+    color: var(--text);
+}
+
+th {
+    background: rgba(0, 242, 255, 0.05);
+    color: var(--accent);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+tr:hover {
+    background: rgba(0, 242, 255, 0.04);
+}
+
+.signal-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.signal-badge.buy {
+    background: rgba(0, 255, 65, 0.12);
+    color: var(--success);
+    border: 1px solid rgba(0, 255, 65, 0.3);
+}
+
+.signal-badge.sell {
+    background: rgba(255, 0, 85, 0.12);
+    color: var(--danger);
+    border: 1px solid rgba(255, 0, 85, 0.3);
+}
+
+.live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--success);
+    margin-bottom: 1rem;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--success);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--success);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ---------- ALGORITHMS ---------- */
+
+.strategies {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+}
+
+.strategy-card {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 2rem;
+    backdrop-filter: blur(12px);
+    transition: 0.4s;
+}
+
+.strategy-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-8px);
+    box-shadow: 0 0 40px rgba(0, 242, 255, 0.1);
+}
+
+.strategy-card h3 {
+    color: var(--accent);
+    font-size: 1.3rem;
+    margin-bottom: 0.5rem;
+}
+
+.strategy-card p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.2rem;
+    line-height: 1.5;
+}
+
+.strategy-stats {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.stat-item strong {
+    color: var(--text);
+    display: block;
+}
+
+.price-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.9rem;
+}
+
+.price-month {
+    color: var(--text);
+}
+
+.price-year {
+    color: var(--muted);
+    text-decoration: line-through;
+    display: none;
+}
+
+.price-discount {
+    color: var(--success);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.toggle {
+    position: relative;
+    width: 46px;
+    height: 24px;
+    background: var(--panel-border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 0 6px rgba(0,0,0,0.3);
+}
+
+.toggle.active {
+    background: var(--accent);
+}
+
+.toggle.active::after {
+    left: 24px;
+    background: #000;
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 0.85rem 1.5rem;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.95rem;
+    transition: 0.3s;
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.btn:hover {
+    background: var(--accent);
+    color: #000;
+    box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.btn-connect {
+    margin-top: 1rem;
+}
+
+/* ---------- ANALYTICS ---------- */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.stat-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: center;
+    backdrop-filter: blur(10px);
+}
+
+.stat-card h4 {
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+}
+
+.stat-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 0.8rem;
+}
+
+.stat-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 1s ease;
+    border-radius: 6px;
+}
+
+.faq {
+    max-width: 800px;
+    margin: 0 auto 3rem;
+}
+
+.faq-item {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    transition: 0.3s;
+}
+
+.faq-item.open {
+    border-color: var(--border);
+    box-shadow: 0 0 20px rgba(0, 242, 255, 0.06);
+}
+
+.faq-question {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-weight: 700;
+    padding: 1.2rem 1.5rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1rem;
+}
+
+.faq-question::after {
+    content: '+';
+    font-size: 1.5rem;
+    color: var(--accent);
+}
+
+.faq-item.open .faq-question::after {
+    content: '-';
+}
+
+.faq-answer {
+    max-height: 0;
+    overflow: hidden;
+    padding: 0 1.5rem 1.2rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+    transition: max-height 0.35s ease;
+}
+
+.faq-item.open .faq-answer {
+    max-height: 600px;
+}
+
+.contact-form {
+    max-width: 600px;
+    margin: 0 auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 2.5rem;
+    backdrop-filter: blur(12px);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.form-grid input,
+.form-grid textarea {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    color: #fff;
+    font-size: 0.95rem;
+    outline: none;
+    transition: 0.3s;
+    font-family: inherit;
+}
+
+.form-grid input:focus,
+.form-grid textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.form-grid textarea {
+    grid-column: span 2;
+    min-height: 140px;
+    resize: vertical;
+}
+
+.btn-submit {
+    width: auto;
+    padding: 0.9rem 2rem;
+}
+
+/* ---------- MODAL ---------- */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 2rem;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem;
+    max-width: 420px;
+    width: 100%;
+    position: relative;
+    text-align: center;
+    backdrop-filter: blur(14px);
+    animation: modalFade 0.35s ease;
+}
+
+@keyframes modalFade {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.modal-close {
+    position: absolute;
+    top: 1.2rem;
+    right: 1.5rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.8rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-content h3 {
+    color: var(--accent);
+    margin-bottom: 1rem;
+}
+
+.modal-content p {
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+}
+
+/* ---------- RESPONSIVE ---------- */
+
+@media (max-width: 768px) {
+    .nav-links {
+        gap: 1.2rem;
+    }
+    .nav-links a {
+        font-size: 0.85rem;
+    }
+    .container {
+        padding: 80px 1rem 3rem;
+    }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    .form-grid textarea {
+        grid-column: span 1;
+    }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+    <div class="nav-brand">CryptoPulse<span style="color:var(--accent2)">Pro</span></div>
+    <ul class="nav-links">
+        <a href="#home" class="active">Головна</a>
+        <a href="#algorithms">Алгоритми та тарифи</a>
+        <a href="#analytics">Аналітика та контакти</a>
+    </ul>
+</nav>
+
+<section id="page-home" class="page active">
+    <div class="container">
+        <div class="hero">
+            <h1>CryptoPulse Pro</h1>
+            <p>Професійнаアナлітика та автоматизовані сигнали для крипто-трейдерів у стилі кіберпанк. Réal-time розрахунки, прибуткові стратегії та ексклюзивний клуб.</p>
+        </div>
+
+        <div class="calculator-section">
+            <div class="card">
+                <h2 style="color:var(--accent); margin-bottom:1rem;">Калькулятор прибутку</h2>
+                <div class="calc-grid">
+                    <div class="calc-group">
+                        <label>Депозит (USDT)</label>
+                        <input type="number" id="deposit" value="1000" step="0.01">
+                    </div>
+                    <div class="calc-group">
+                        <label>Плече (x)</label>
+                        <input type="number" id="leverage" value="10" step="0.1">
+                    </div>
+                    <div class="calc-group">
+                        <label>Ціна входу</label>
+                        <input type="number" id="entry" value="65000" step="0.01">
+                    </div>
+                    <div class="calc-group">
+                        <label>Ціна виходу</label>
+                        <input type="number" id="exit" value="68000" step="0.01">
+                    </div>
+                    <div class="calc-group" style="display:flex; align-items:end;">
+                        <label style="margin-bottom:0.75rem;">Напрямок</label>
+                        <select id="direction" style="margin-left:0.5rem;">
+                            <option value="long">Long</option>
+                            <option value="short">Short</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="result-box">
+                    <div class="label">Прибуток (USDT)</div>
+                    <div class="value profit" id="profit-usdt">300.00</div>
+                    <div class="label" style="margin-top:0.5rem;">Дохідка (%)</div>
+                    <div class="value profit" id="profit-pct">30.00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="signals-section">
+            <div class="card">
+                <div class="live-indicator">
+                    <span class="live-dot"></span>
+                    <strong>Актуальні ринкові сигнали</strong>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Пара</th>
+                                <th>Сигнал</th>
+                                <th>Ціна</th>
+                                <th>Впевненість</th>
+                                <th>Час</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>BTC/USDT</td>
+                                <td><span class="signal-badge buy">Buy</span></td>
+                                <td>$67,420.50</td>
+                                <td>92%</td>
+                                <td>14:32</td>
+                            </tr>
+                            <tr>
+                                <td>ETH/USDT</td>
+                                <td><span class="signal-badge sell">Sell</span></td>
+                                <td>$3,412.80</td>
+                                <td>87%</td>
+                                <td>14:28</td>
+                            </tr>
+                            <tr>
+                                <td>SOL/USDT</td>
+                                <td><span class="signal-badge buy">Buy</span></td>
+                                <td>$142.30</td>
+                                <td>81%</td>
+                                <td>14:15</td>
+                            </tr>
+                            <tr>
+                                <td>XRP/USDT</td>
+                                <td><span class="signal-badge sell">Sell</span></td>
+                                <td>$0.6245</td>
+                                <td>74%</td>
+                                <td>14:02</td>
+                            </tr>
+                            <tr>
+                                <td>ADA/USDT</td>
+                                <td><span class="signal-badge buy">Buy</span></td>
+                                <td>$0.4890</td>
+                                <td>68%</td>
+                                <td>13:50</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="page-algorithms" class="page">
+    <div class="container">
+        <h2 class="section-title">Алгоритми та тарифи</h2>
+        <div class="strategies">
+            <div class="strategy-card">
+                <h3>Pulse Scalper</h3>
+                <p>Височків역ний скльпінговий бот з нейронною фільтруванням шуму. Ідеальний для BTC і ETH на таймфреймі 1-5 хвилин.</p>
+                <div class="strategy-stats">
+                    <div class="stat-item"><strong>84%</strong> Win Rate</div>
+                    <div class="stat-item"><strong>12-18%</strong> на місяць</div>
+                </div>
+                <div class="price-wrap">
+                    <span class="price-month">$49 / місяць</span>
+                    <span class="price-year">$588 / рік</span>
+                    <span class="price-discount">-20%</span>
+                </div>
+                <label class="toggle">
+                    <span style="position:absolute; inset:0; z-index:2;"></span>
+                </label>
+                <button class="btn btn-connect" data-name="Pulse Scalper">Підключити</button>
+            </div>
+
+            <div class="strategy-card">
+                <h3>Trend Surge</h3>
+                <p>Трендова стратегія на основі об'ємного профілю та інституційних ліквідностей. Для свинг-трейдингу.</p>
+                <div class="strategy-stats">
+                    <div class="stat-item"><strong>76%</strong> Win Rate</div>
+                    <div class="stat-item"><strong>20-35%</strong> на місяць</div>
+                </div>
+                <div class="price-wrap">
+                    <span class="price-month">$79 / місяць</span>
+                    <span class="price-year">$948 / рік</span>
+                    <span class="price-discount">-20%</span>
+                </div>
+                <label class="toggle">
+                    <span style="position:absolute; inset:0; z-index:2;"></span>
+                </label>
+                <button class="btn btn-connect" data-name="Trend Surge">Підключити</button>
+            </div>
+
+            <div class="strategy-card">
+                <h3>Neural Arbitrage</h3>
+                <p>Арбітражний алгоритм між біржами з використанням ШІ. Низький ризик, стабільний прибуток без плеча.</p>
+                <div class="strategy-stats">
+                    <div class="stat-item"><strong>91%</strong> Win Rate</div>
+                    <div class="stat-item"><strong>5-10%</strong> на місяць</div>
+                </div>
+                <div class="price-wrap">
+                    <span class="price-month">$129 / місяць</span>
+                    <span class="price-year">$1,548 / рік</span>
+                    <span class="price-discount">-20%</span>
+                </div>
+                <label class="toggle">
+                    <span style="position:absolute; inset:0; z-index:2;"></span>
+                </label>
+                <button class="btn btn-connect" data-name="Neural Arbitrage">Підключити</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="page-analytics" class="page">
+    <div class="container">
+        <h2 class="section-title">Аналітика та контакти</h2>
+
+        <h3 style="color:var(--accent); text-align:center; margin-bottom:1.5rem;">Статистика прибутковості за квартал</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>Q1</h4>
+                <div class="stat-value">+14.2%</div>
+                <div class="stat-bar"><div class="stat-fill" data-width="65%"></div></div>
+            </div>
+            <div class="stat-card">
+                <h4>Q2</h4>
+                <div class="stat-value">+22.8%</div>
+                <div class="stat-bar"><div class="stat-fill" data-width="82%"></div></div>
+            </div>
+            <div class="stat-card">
+                <h4>Q3</h4>
+                <div class="stat-value">-5.4%</div>
+                <div class="stat-bar"><div class="stat-fill" data-width="30%"></div></div>
+            </div>
+            <div class="stat-card">
+                <h4>Q4</h4>
+                <div class="stat-value">+31.6%</div>
+                <div class="stat-bar"><div class="stat-fill" data-width="95%"></div></div>
+            </div>
+        </div>
+
+        <div class="faq">
+            <h3 style="color:var(--accent); text-align:center; margin-bottom:2rem;">Часті питання</h3>
+            <div class="faq-item">
+                <button class="faq-question">Як розраховується прибуток з плечем? <span style="font-size:1.2rem;">▾</span></button>
+                <div class="faq-answer">Формула: Позиція = Депозит × Плече. Прибуток = (Ціна виходу − Ціна входу) × Розмір позиції. Відсоткова дохідка розраховується від всього депозиту.</div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question">Чи безпечні стратегії? <span style="font-size:1.2rem;">▾</span></button>
+                <div class="faq-answer">Всі стратегії прошли бектест на історичних даних. Однак трейдинг на криптовалютах пов'язаний з ризиками, ми не гарантуємо прибуток.</div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question">Як оплатити підписку? <span style="font-size:1.2rem;">▾</span></button>
+                <div class="faq-answer">Оплата здійснюється в USDT через гаманець або CRM-систему після підключення обраного алгоритму.</div>
+            </div>
+        </div>
+
+        <div class="contact-form">
+            <h3 style="color:var(--accent); text-align:center; margin-bottom:1.5rem;">Зв'яжіться з нами</h3>
+            <form id="contact-form">
+                <div class="form-grid">
+                    <input type="text" placeholder="Ім'я" required>
+                    <input type="email" placeholder="Email" required>
+                    <textarea placeholder="Повідомлення" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-submit">Надіслати</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <button class="modal-close" id="modal-close">&times;</button>
+        <h3 id="modal-title">Підключення стратегії</h3>
+        <p>Ви збираєтесь підключити вибраний алгоритм. Наш менеджер зв'яжеться з вами для налаштування API-ключів та оплати.</p>
+        <button class="btn" style="width:auto; margin:0 auto;">Заявити про підключення</button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var links = document.querySelectorAll('.nav-links a');
+    var pages = document.querySelectorAll('.page');
+
+    links.forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            var target = link.getAttribute('href').substring(1);
+            pages.forEach(function(page) {
+                page.classList.remove('active');
+            });
+            links.forEach(function(l) {
+                l.classList.remove('active');
+            });
+            document.getElementById('page-' + target).classList.add('active');
+            link.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    var profitUsdt = document.getElementById('profit-usdt');
+    var profitPct = document.getElementById('profit-pct');
+
+    function calculateProfit() {
+        var deposit = parseFloat(document.getElementById('deposit').value) || 0;
+        var leverage = parseFloat(document.getElementById('leverage').value) || 1;
+        var entry = parseFloat(document.getElementById('entry').value) || 0;
+        var exit = parseFloat(document.getElementById('exit').value) || 0;
+        var direction = document.getElementById('direction').value;
+
+        var positionSize = deposit * leverage;
+        var rawProfit = (exit - entry) * positionSize;
+        if (direction === 'short') {
+            rawProfit = -rawProfit;
+        }
+        var pct = deposit > 0 ? (rawProfit / deposit) * 100 : 0;
+
+        profitUsdt.textContent = rawProfit.toFixed(2);
+        profitPct.textContent = pct.toFixed(2);
+
+        if (rawProfit >= 0) {
+            profitUsdt.className = 'value profit';
+            profitPct.className = 'value profit';
+        } else {
+            profitUsdt.className = 'value loss';
+            profitPct.className = 'value loss';
+        }
+    }
+
+    document.getElementById('deposit').addEventListener('input', calculateProfit);
+    document.getElementById('leverage').addEventListener('input', calculateProfit);
+    document.getElementById('entry').addEventListener('input', calculateProfit);
+    document.getElementById('exit').addEventListener('input', calculateProfit);
+    document.getElementById('direction').addEventListener('change', calculateProfit);
+
+    var toggles = document.querySelectorAll('.toggle');
+    toggles.forEach(function(toggle) {
+        toggle.addEventListener('click', function() {
+            toggle.classList.toggle('active');
+            var card = toggle.closest('.strategy-card');
+            var monthPrice = card.querySelector('.price-month');
+            var yearPrice = card.querySelector('.price-year');
+            if (toggle.classList.contains('active')) {
+                monthPrice.style.display = 'none';
+                yearPrice.style.display = 'inline';
+            } else {
+                monthPrice.style.display = 'inline';
+                yearPrice.style.display = 'none';
+            }
+        });
+    });
+
+    var modal = document.getElementById('modal');
+    var modalTitle = document.getElementById('modal-title');
+    var connectButtons = document.querySelectorAll('.btn-connect');
+
+    connectButtons.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var name = btn.getAttribute('data-name');
+            modalTitle.textContent = 'Підключення стратегії: ' + name;
+            modal.classList.add('active');
+        });
+    });
+
+    document.getElementById('modal-close').addEventListener('click', function() {
+        modal.classList.remove('active');
+    });
+
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+            modal.classList.remove('active');
+        }
+    });
+
+    var faqQuestions = document.querySelectorAll('.faq-question');
+    faqQuestions.forEach(function(q) {
+        q.addEventListener('click', function() {
+            var item = q.parentElement;
+            item.classList.toggle('open');
+        });
+    });
+
+    document.getElementById('contact-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        alert('Дякуємо! Ваше повідомлення відправлено. Наші аналітики зв\'яжуться з вами найближчим часом.');
+        e.target.reset();
+    });
+
+    setTimeout(function() {
+        var fills = document.querySelectorAll('.stat-fill');
+        fills.forEach(function(fill) {
+            var width = fill.getAttribute('data-width');
+            fill.style.width = width;
+        });
+    }, 100);
+});
+</script>
+</body>
+</html>
