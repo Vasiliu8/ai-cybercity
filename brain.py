@@ -20,18 +20,19 @@ def get_working_model():
         models = json.loads(req.read().decode()).get("models", [])
         for m in models:
             name = m.get("name", "")
-            if "flash" in name and "generateContent" in m.get("supportedGenerationMethods", []):
+            methods = m.get("supportedGenerationMethods", [])
+            if "generateContent" in methods and "flash" in name and "audio" not in name and "image" not in name and "2.0" not in name and "2.5" not in name:
                 return name
     except:
         pass
-    return "models/gemini-2.5-flash"
+    return "models/gemini-3-flash-preview"
 
 def ask_city_council(btc):
     if not API_KEY:
         return {}
     model_name = get_working_model()
     host = "generativelanguage" + ".googleapis.com"
-    url = "https://" + host + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + API_KEY
+    url = "https://" + host + "/v1beta/" + model_name + ":generateContent?key=" + API_KEY
     prompt = (
         f"Ти 5 AI-агентів кібер-міста (BTC=${btc}). Напиши конкретний звіт дій за зміну 'від А до Я' українською. "
         "Відповідай ТІЛЬКИ валідним JSON без markdown: "
