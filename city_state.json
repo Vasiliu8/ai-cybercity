@@ -10,7 +10,7 @@
       "color": "#06b6d4",
       "x": 0.5,
       "y": 0.5,
-      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "task": "Пауза API: HTTP Error 404: Not Found"
     },
     {
       "id": "school",
@@ -19,7 +19,7 @@
       "color": "#8b5cf6",
       "x": 0.22,
       "y": 0.25,
-      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "task": "Пауза API: HTTP Error 404: Not Found"
     },
     {
       "id": "crypto",
@@ -28,7 +28,7 @@
       "color": "#f59e0b",
       "x": 0.78,
       "y": 0.25,
-      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "task": "Пауза API: HTTP Error 404: Not Found"
     },
     {
       "id": "hackers",
@@ -37,7 +37,7 @@
       "color": "#ef4444",
       "x": 0.22,
       "y": 0.75,
-      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "task": "Пауза API: HTTP Error 404: Not Found"
     },
     {
       "id": "workers",
@@ -46,29 +46,29 @@
       "color": "#10b981",
       "x": 0.78,
       "y": 0.75,
-      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "task": "Пауза API: HTTP Error 404: Not Found"
     }
   ],
   "logs": [
     {
-      "time": "11:16",
-      "text": "[Мерія] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "time": "11:23",
+      "text": "[Мерія] Пауза API: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:16",
-      "text": "[Біржа] BTC: $95000.0. Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "time": "11:23",
+      "text": "[Біржа] BTC: $95000.0. Пауза API: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:16",
-      "text": "[Хакери] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "time": "11:23",
+      "text": "[Хакери] Пауза API: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:16",
-      "text": "[Спеціалісти] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "time": "11:23",
+      "text": "[Спеціалісти] Пауза API: HTTP Error 404: Not Found"
     },
     {
-      "time": "11:16",
-      "text": "[Школа] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+      "time": "11:23",
+      "text": "[Школа] Пауза API: HTTP Error 404: Not Found"
     }
   ]
 }
