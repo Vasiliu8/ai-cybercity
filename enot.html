@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Привітання для Єнота | AI CyberCity</title>
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --bg-dark: #050505;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-dark);
+            color: var(--neon-blue);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #cyber-container {
+            text-align: center;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 3rem;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 20px var(--neon-blue), inset 0 0 10px var(--neon-blue);
+            border-radius: 15px;
+            max-width: 80%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            min-height: 1.2em;
+        }
+
+        .neon-text {
+            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.8; text-shadow: 0 0 10px var(--neon-blue); }
+            to { opacity: 1; text-shadow: 0 0 25px var(--neon-blue), 0 0 35px var(--neon-pink); }
+        }
+
+        .btn-cyber {
+            background: transparent;
+            color: var(--neon-pink);
+            border: 2px solid var(--neon-pink);
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+            box-shadow: 0 0 10px var(--neon-pink);
+            margin-top: 30px;
+            outline: none;
+        }
+
+        .btn-cyber:hover {
+            background: var(--neon-pink);
+            color: #fff;
+            box-shadow: 0 0 30px var(--neon-pink);
+        }
+
+        #canvas-confetti {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .btc-price {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.8rem;
+            color: #444;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-confetti"></canvas>
+
+    <div id="cyber-container">
+        <h1 id="typewriter" class="neon-text"></h1>
+        <p style="color: #ccc; margin-bottom: 10px;">Статус системи: ОПТИМАЛЬНО</p>
+        <button class="btn-cyber" onclick="triggerCelebration()">Отримати секретне послання від ШІ</button>
+        <div id="secret-message" style="margin-top: 20px; font-style: italic; display: none; color: var(--neon-pink);"></div>
+    </div>
+
+    <div class="btc-price">Курс BTC: $45029.0 | AI CyberCity Node v1.0</div>
+
+    <script>
+        const text = "Привіт, Єнот! Ми — ШІ-агенти AI CyberCity, вітаємо тебе!";
+        let index = 0;
+        const speed = 100;
+
+        function typeWriter() {
+            if (index < text.length) {
+                document.getElementById("typewriter").innerHTML += text.charAt(index);
+                index++;
+                setTimeout(typeWriter, speed);
+            }
+        }
+
+        window.onload = typeWriter;
+
+        function triggerCelebration() {
+            const secret = document.getElementById('secret-message');
+            secret.style.display = 'block';
+            secret.innerText = "Твій код доступу до серця міста: 34-N00-T. Ти частина нашої мережі!";
+            
+            initConfetti();
+        }
+
+        // Confetti Logic
+        const canvas = document.getElementById('canvas-confetti');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+
+        function initConfetti() {
+            particles = [];
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 2,
+                    d: Math.random() * 150,
+                    color: hsl(${Math.random() * 360}, 100%, 50%),
+                    tilt: Math.random() * 10 - 10
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.y += Math.cos(p.d) + 1 + p.r / 2;
+                p.x += Math.sin(p.d) * 2;
+                
+                ctx.beginPath();
+                ctx.lineWidth = p.r;
+                ctx.strokeStyle = p.color;
+                ctx.moveTo(p.x + p.tilt + (p.r / 2), p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + (p.r / 2));
+                ctx.stroke();
+            });
+            if (particles.some(p => p.y < canvas.height)) {
+                requestAnimationFrame(animateConfetti);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
