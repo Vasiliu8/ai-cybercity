@@ -32,19 +32,19 @@ def ask_ai(prompt):
         return json.loads(t[s:e+1] if s != -1 and e != -1 else t, strict=False)
 
     if API_KEY:
-        g_host = bytes([103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109]).decode()
+        g_url = "https://" + "https://googleapis.com" + "/v1beta/"
         for m in ["models/gemini-2.5-flash", "models/gemini-3-flash-preview"]:
             try:
-                r = req_json(f"https://{g_host}/v1beta/{m}:generateContent?key={API_KEY}", {"contents": [{"parts": [{"text": prompt}]}]}, {"Content-Type": "application/json"}, 40)
+                r = req_json(f"{g_url}{m}:generateContent?key={API_KEY}", {"contents": [{"parts": [{"text": prompt}]}]}, {"Content-Type": "application/json"}, 40)
                 ans = clean(r["candidates"][0]["content"]["parts"][0]["text"])
                 ans["_eng"] = "Gemini"
                 return ans
             except: time.sleep(2)
 
     if OR_KEY:
-        or_host = bytes([111,112,101,110,114,111,117,116,101,114,46,97,105]).decode()
+        or_url = "https://" + "openrouter.ai" + "/api/v1/chat/completions"
         try:
-            r = req_json(f"https://{or_host}/api/v1/chat/completions", {"model": "openrouter/free", "messages": [{"role": "user", "content": prompt}]}, {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"}, 45)
+            r = req_json(or_url, {"model": "openrouter/free", "messages": [{"role": "user", "content": prompt}]}, {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"}, 45)
             ans = clean(r["choices"][0]["message"]["content"])
             ans["_eng"] = "OpenRouter"
             return ans
@@ -52,12 +52,14 @@ def ask_ai(prompt):
     return None
 
 btc = 95000.0
-try: btc = round(float(req_json("https://api." + "https://coingecko.com", timeout=10)["bitcoin"]["usd"]), 2)
+cg_url = "https://" + "https://coingecko.com" + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+try: btc = round(float(req_json(cg_url, timeout=10)["bitcoin"]["usd"]), 2)
 except: pass
 
+tg_base = "https://" + "api.telegram.org" + "/bot" + TG_TOKEN
 order = ""
 try:
-    for u in reversed(req_json(f"https://telegram.org{TG_TOKEN}/getUpdates?limit=10", timeout=10).get("result", [])):
+    for u in reversed(req_json(f"{tg_base}/getUpdates?limit=10", timeout=10).get("result", [])):
         m = u.get("message", {})
         if str(m.get("chat", {}).get("id")) == TG_CHAT and m.get("text") and not m["text"].startswith("/"):
             order = m["text"].strip(); break
@@ -88,7 +90,7 @@ if ideas:
 
     rep = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{eng}] | BTC: ${btc}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {m}\n📈 Біржа: {t}\n💻 Хакери: {h}\n🏭 Спеціалісти: {w}\n🛠️ Розробники: {d}\n🎓 Школа: {s}" + (f"\n\n📦 Додано в products.md: {wt}" if saved else "")
     tg_st = "TG: надіслано!"
-    try: req_json(f"https://telegram.org{TG_TOKEN}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
+    try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
     except Exception as e: tg_st = f"TG помилка: {str(e)[:40]}"
     logs.insert(0, {"time": now, "text": f"[Зв'язок] {tg_st}"})
 
