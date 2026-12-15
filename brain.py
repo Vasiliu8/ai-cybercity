@@ -8,7 +8,7 @@ def ask_ai(prompt):
         return "Очікую GEMINI_API_KEY."
     p1 = "https://" + "generativelanguage"
     p2 = ".googleapis.com" + "/v1beta/models/"
-    p3 = "gemini-2.0-flash:generateContent?key="
+    p3 = "gemini-3.8-flash:generateContent?key="
     url = p1 + p2 + p3 + API_KEY
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -21,10 +21,10 @@ def ask_ai(prompt):
 
 def get_btc_price():
     try:
-        b1 = "https://api." + "binance.com"
-        b2 = "/api/v3/ticker/price?symbol=BTCUSDT"
-        req = urllib.request.urlopen(b1 + b2, timeout=10)
-        return round(float(json.loads(req.read().decode())["price"]), 2)
+        c1 = "https://api." + "coingecko.com"
+        c2 = "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+        req = urllib.request.urlopen(c1 + c2, timeout=10)
+        return round(float(json.loads(req.read().decode())["bitcoin"]["usd"]), 2)
     except:
         return 95000.0
 
