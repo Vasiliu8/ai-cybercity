@@ -1,0 +1,74 @@
+{
+  "real": "$0.00",
+  "demo": "$1042.5",
+  "school": "Lvl 4 (Активна)",
+  "districts": [
+    {
+      "id": "mayor",
+      "name": "🏛️ Мерія",
+      "agent": "Самий Головний (Мер)",
+      "color": "#06b6d4",
+      "x": 0.5,
+      "y": 0.5,
+      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "id": "school",
+      "name": "🎓 Школа",
+      "agent": "Ментор + Учні",
+      "color": "#8b5cf6",
+      "x": 0.22,
+      "y": 0.25,
+      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "id": "crypto",
+      "name": "📈 Біржа",
+      "agent": "Крипто-трейдери (BTC $95000.0)",
+      "color": "#f59e0b",
+      "x": 0.78,
+      "y": 0.25,
+      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "id": "hackers",
+      "name": "💻 Хакери",
+      "agent": "Етичні хакери (OSINT)",
+      "color": "#ef4444",
+      "x": 0.22,
+      "y": 0.75,
+      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "id": "workers",
+      "name": "🏭 Спеціалісти",
+      "agent": "Кодери та Контент",
+      "color": "#10b981",
+      "x": 0.78,
+      "y": 0.75,
+      "task": "Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    }
+  ],
+  "logs": [
+    {
+      "time": "11:16",
+      "text": "[Мерія] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "time": "11:16",
+      "text": "[Біржа] BTC: $95000.0. Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "time": "11:16",
+      "text": "[Хакери] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "time": "11:16",
+      "text": "[Спеціалісти] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    },
+    {
+      "time": "11:16",
+      "text": "[Школа] Пауза API: <urlopen error [Errno -2] Name or service not known>"
+    }
+  ]
+}
