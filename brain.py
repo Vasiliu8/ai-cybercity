@@ -273,14 +273,7 @@ if ideas:
 
     with open("city_state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
-
-report = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{engine}] | BTC: ${btc}\n"
-    if order:
-        report += f"📌 Наказ: {order}\n\n"
-    report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
-    if saved_to_warehouse:
-        report += f"\n\n📦 На склад (products.md) додано: {w_title}"
-
+    report = f"🏙️ Звіт AI CyberCity ({now} Київ) | [{engine}] | BTC: ${btc}\n" + (f"📌 Наказ: {order}\n\n" if order else "") + f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}" + (f"\n\n📦 На склад (products.md) додано: {w_title}" if saved_to_warehouse else "")
     tg_status = send_tg(report)
     state["logs"].insert(0, {"time": now, "text": "[Зв'язок] " + tg_status})
     with open("city_state.json", "w", encoding="utf-8") as f:
