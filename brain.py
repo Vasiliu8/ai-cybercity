@@ -1,9 +1,12 @@
-import os, json, time, urllib.request
-from datetime import datetime
+import os, json, time, urllib.request, xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
+
+def get_kyiv_now():
+    return datetime.now(timezone.utc) + timedelta(hours=2)
 
 def load_rules():
     try:
@@ -19,7 +22,7 @@ def save_new_rule(new_rule, existing_rules):
     if len(clean_rule) > 10 and clean_rule not in existing_rules:
         try:
             with open("rules.txt", "a", encoding="utf-8") as f:
-                stamp = datetime.now().strftime("%d.%m %H:%M")
+                stamp = get_kyiv_now().strftime("%d.%m %H:%M")
                 f.write(f"\n- [{stamp}] {clean_rule}")
         except:
             pass
@@ -34,14 +37,34 @@ def save_to_warehouse(title, content, order_text):
                 old_content = f.read()
         header = "# 📦 Склад готових робіт та коду AI CyberCity\n\n"
         body = old_content.replace(header, "").strip()
-        stamp = datetime.now().strftime("%d.%m.%Y %H:%M")
-        task_label = order_text if order_text else "Ініціатива відділу Розробників"
+        stamp = get_kyiv_now().strftime("%d.%m.%Y %H:%M")
+        task_label = order_text if order_text else "Аналітика / Ініціатива відділу"
         new_entry = f"## 🛠️ {title} ({stamp})\nЗавдання: {task_label}\n\n{content.strip()}\n\n---\n\n"
         with open("products.md", "w", encoding="utf-8") as f:
             f.write(header + new_entry + body)
         return True
     except:
         return False
+
+def get_fresh_news():
+    feeds = [
+        ("Крипто", "https://cointelegraph.com"),
+        ("Кібербезпека", "https://feedburner.com"),
+        ("AI/Техно", "https://techcrunch.com")
+    ]
+    headlines = []
+    for tag, url in feeds:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            xml_data = urllib.request.urlopen(req, timeout=10).read()
+            root = ET.fromstring(xml_data)
+            items = root.findall(".//item/title")[:2]
+            for item in items:
+                if item.text:
+                    headlines.append(f"[{tag}] {item.text.strip()}")
+        except:
+            pass
+    return "\n".join(headlines) if headlines else "Свіжих RSS-новин зараз не отримано."
 
 def get_last_order():
     if not TG_TOKEN or not TG_CHAT:
@@ -94,7 +117,7 @@ def get_working_model():
         pass
     return "models/gemini-3-flash-preview"
 
-def ask_city_council(btc, order, current_rules):
+def ask_city_council(btc, order, current_rules, news):
     if not API_KEY:
         return {}
     host = "generativelanguage" + ".googleapis.com"
@@ -102,17 +125,18 @@ def ask_city_council(btc, order, current_rules):
     order_txt = f"ГОЛОВНИЙ НАКАЗ ВЛАСНИКА: '{order}'. Обов'язково виконайте його!" if order else "Планова зміна розвитку міста."
     prompt = (
         f"Ти 6 AI-агентів кібер-міста (BTC=${btc}). {order_txt}\n"
+        f"СВІЖІ НОВИНИ СВІТУ (враховуй їх у своїй роботі!):\n{news}\n\n"
         f"ДІЮЧІ ЗАКОНИ ШКОЛИ:\n{current_rules}\n\n"
-        "Якщо наказ стосується створення сайту, коду, бота, дизайну або великого тексту — Розробники або Спеціалісти ПОВИННІ написати повний, готовий до використання код (HTML/CSS/JS або Python) чи детальний документ у полі 'warehouse_code'. Якщо наказу на код немає, залиш 'warehouse_code' порожнім.\n"
+        "Якщо наказ стосується створення сайту, коду, бота або великого поста/аналітики — запиши готовий код або текст у поле 'warehouse_code'. Якщо наказу немає, можеш залишити 'warehouse_code' порожнім.\n"
         "Відповідай ТІЛЬКИ валідним JSON українською без зовнішніх markdown-тегів: "
         '{"mayor":"Мер: як розподілив задачу (1 речення)",'
-        '"trader":"Трейдер: аналіз BTC/демо-угода (1 речення)",'
-        '"hacker":"Хакер: перевірка безпеки/Bug Bounty (1 речення)",'
+        '"trader":"Трейдер: аналіз BTC та крипто-новин (1 речення)",'
+        '"hacker":"Хакер: огляд кібербезпеки зі свіжих новин / захист (1 речення)",'
         '"worker":"Спеціаліст: короткий звіт про роботу (1-2 речення)",'
         '"dev":"Розробник: що саме спроєктував або написав (1-2 речення)",'
         '"school":"Школа: новий корисний висновок/правило для памʼяті (1 речення)",'
         '"warehouse_title":"Коротка назва готового коду або роботи",'
-        '"warehouse_code":"Повний робочий код у форматі markdown або великий текст для складу products.md (або порожній рядок)"}'
+        '"warehouse_code":"Повний робочий код або великий текст для складу products.md (або порожній рядок)"}'
     )
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     last_err = "503"
@@ -146,10 +170,11 @@ except:
     pass
 
 btc = get_btc_price()
-now = datetime.now().strftime("%H:%M")
+now = get_kyiv_now().strftime("%H:%M")
 order = get_last_order()
 current_rules = load_rules()
-ideas = ask_city_council(btc, order, current_rules)
+fresh_news = get_fresh_news()
+ideas = ask_city_council(btc, order, current_rules, fresh_news)
 
 mayor = ideas.get("mayor", "Координую роботу.")
 trader = ideas.get("trader", "Аналізую графік.")
@@ -178,7 +203,7 @@ if saved_to_warehouse:
 state = {
     "real": "$0.00",
     "demo": f"${round(1042.50 + (btc % 50), 2)}",
-    "school": "Lvl 6 (Склад коду активний)",
+    "school": "Lvl 7 (Новини + Склад активні)",
     "districts": [
         {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "task": mayor},
         {"id": "school", "name": "🎓 Школа", "agent": "Ментор + Учні", "color": "#8b5cf6", "x": 0.22, "y": 0.22, "task": school},
@@ -193,7 +218,7 @@ state = {
 with open("city_state.json", "w", encoding="utf-8") as f:
     json.dump(state, f, ensure_ascii=False, indent=2)
 
-report = f"🏙️ Звіт AI CyberCity ({now}) | BTC: ${btc}\n"
+report = f"🏙️ Звіт AI CyberCity ({now} Київ) | BTC: ${btc}\n"
 if order:
     report += f"📌 Наказ: {order}\n\n"
 report += f"🏛️ Мер: {mayor}\n📈 Біржа: {trader}\n💻 Хакери: {hacker}\n🏭 Спеціалісти: {worker}\n🛠️ Розробники: {dev}\n🎓 Школа: {school}"
