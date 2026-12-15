@@ -14,7 +14,6 @@ def req_json(url, data=None, headers=None, timeout=45):
         return json.loads(r.read().decode("utf-8"))
 
 def get_market_and_trends():
-    # 1. Робочі RSS-стрічки новин та запитів ринку
     urls = [
         ("Крипто", "https://cointelegraph.com"),
         ("AI/Стартапи", "https://techcrunch.com"),
@@ -28,7 +27,6 @@ def get_market_and_trends():
                 if item.text: res.append(f"[{tag}] {item.text.strip()}")
         except: pass
 
-    # 2. Живий індекс страху та жадібності для Трейдера
     fng = "невідомо"
     try:
         fng_data = req_json("https://alternative.me", timeout=8)["data"][0]
@@ -44,7 +42,6 @@ def ask_ai(prompt):
         s, e = t.find("{"), t.rfind("}")
         return json.loads(t[s:e+1] if s != -1 and e != -1 else t, strict=False)
 
-    # 1. СПОЧАТКУ OPENROUTER (перебираємо надійні безкоштовні моделі)
     if OR_KEY:
         or_url = "https://" + ".".join(["openrouter", "ai"]) + "/api/v1/chat/completions"
         for attempt in range(2):
@@ -66,7 +63,6 @@ def ask_ai(prompt):
                 print(f"OpenRouter спроба {attempt+1} помилка: {e}")
                 time.sleep(2)
 
-    # 2. РЕЗЕРВНИЙ GEMINI (актуальні стабільні моделі)
     if API_KEY:
         g_url = "https://" + "".join(["generativelanguage", ".", "googleapis", ".", "com"]) + "/v1beta/"
         for m in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
@@ -81,10 +77,10 @@ def ask_ai(prompt):
 
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
-    
-    def save_and_send_site(html_code, chat_id, token):
-        now_str = kyiv_now().strftime('%H%M')
-        filename = f"site_{now_str}.html"
+
+def save_and_send_site(html_code, chat_id, token):
+    now_str = kyiv_now().strftime('%H%M')
+    filename = f"site_{now_str}.html"
 
     with open(filename, "w", encoding="utf-8") as f:
         f.write(html_code)
@@ -118,9 +114,9 @@ def ask_ai(prompt):
         print(f"Помилка відправки сайту в Telegram: {e}")
 
     return filename
-   
-    def generate_full_site(topic):
-        prompt = (
+
+def generate_full_site(topic):
+    prompt = (
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}". '
         'Вимоги: '
         '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі. '
@@ -133,10 +129,15 @@ def ask_ai(prompt):
     if API_KEY:
         g_url = "https://" + "".join(["generativelanguage", ".googleapis", ".com/v1beta/"])
         try:
-            r = req_json(f"{g_url}models/gemini-2.5-flash:generateContent?key={API_KEY}", {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"maxOutputTokens": 8192}
-            })
+            r = req_json(
+                f"{g_url}models/gemini-2.5-flash:generateContent?key={API_KEY}",
+                {
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"maxOutputTokens": 8192}
+                },
+                {"Content-Type": "application/json"},
+                60
+            )
             html = r["candidates"][0]["content"]["parts"][0]["text"]
             ticks = chr(96) * 3
             html = html.replace(ticks + "html", "").replace(ticks, "").strip()
@@ -145,8 +146,7 @@ def ask_ai(prompt):
         except Exception as e:
             print(f"Помилка генерації сайту: {e}")
     return None
-
-# Живий курс BTC (з виправленим URL)
+    # Живий курс BTC
 btc = 95000.0
 try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
 except: pass
@@ -168,21 +168,18 @@ prev_state = json.load(open("city_state.json", encoding="utf-8")) if os.path.exi
 levels = prev_state.get("levels", {"mayor": 1, "school": 1, "crypto": 1, "hackers": 1, "workers": 1, "dev": 1})
 last_order = prev_state.get("last_order", "")
 
-# Перевіряємо, чи є НОВИЙ наказ від власника
 is_new_order = bool(order and order != last_order)
 
 if is_new_order:
-    # БОЙОВИЙ РЕЖИМ: виконуємо наказ власника + перевірка Хакером
     prompt = (
         f"Ти 6 AI-агентів живого офісу (BTC=${btc}). НОВИЙ НАКАЗ ВЛАСНИКА: '{order}'.\n"
         f"Рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}.\n"
         f"Закони Школи:\n{rules}\n"
-        f"ЗАВДАННЯ: Виконайте наказ максимально якісно! Якщо просять САЙТ або ЛЕНДІНГ — у поле 'w_code' напиши ПОвНИЙ готовий до запуску односторінковий HTML-код (починаючи з <!DOCTYPE html> до </html>, із вбудованим сучасним темним/світлим CSS-дизайном, адаптивністю та робочим JS), без скорочень! Хакер має перевірити код на XSS/дірки, а Розробник одразу вписати у 'w_code' виправлений варіант.\n"
+        f"ЗАВДАННЯ: Виконайте наказ максимально якісно! Якщо просять складний код, скрипт або бота — напиши його повністю у поле 'w_code'. (Якщо просять сайт — 'w_code' можна залишити пустим, бо окремий 3-сторінковий сайт згенерується автоматично).\n"
         f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"коментар трейдера 1 речення\",\"hacker\":\"знайдена вразливість і як її закрили в коді 1-2 речення\",\"worker\":\"що доповнив у дизайні/текстах 1-2 речення\",\"dev\":\"опис створеного сайту/коду 1-2 речення\",\"school\":\"висновок для бази знань 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва проєкту\",\"w_code\":\"Повний HTML-код сайту або скрипту\"}}"
+        f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"коментар трейдера 1 речення\",\"hacker\":\"перевірка безпеки 1-2 речення\",\"worker\":\"що доповнив у дизайні/текстах 1-2 речення\",\"dev\":\"опис створеного продукту 1-2 речення\",\"school\":\"висновок для бази знань 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва проєкту\",\"w_code\":\"\"}}"
     )
 else:
-    # ТИХИЙ РЕЖИМ НАВЧАННЯ: нових наказів немає, агенти вчаться у Школі
     prompt = (
         f"Ти 6 AI-агентів живого офісу (BTC=${btc}, Fear&Greed={fng_index}). Нових наказів немає — йде РЕЖИМ НАВЧАННЯ В ШКОЛІ.\n"
         f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.\n"
@@ -209,13 +206,20 @@ if ideas:
 
     saved = False
     is_site = False
-    if is_new_order and len(wc) > 30:
+    saved_site_file = ""
+
+    if is_new_order and any(word in order.lower() for word in ["сайт", "лендінг", "сторінк", "web", "html", "візитк"]):
+        html_code = generate_full_site(order)
+        if html_code and TG_TOKEN and TG_CHAT:
+            saved_site_file = save_and_send_site(html_code, TG_CHAT, TG_TOKEN)
+            open("site.html", "w", encoding="utf-8").write(html_code)
+            is_site = True
+            saved = True
+
+    if is_new_order and not is_site and len(wc) > 30:
         old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity\n\n", "") if os.path.exists("products.md") else ""
         open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']})\nЗавдання: {order}\n\n{wc}\n\n---\n\n{old_p}")
         saved = True
-        if "<html" in wc.lower() or "<!doctype" in wc.lower():
-            open("site.html", "w", encoding="utf-8").write(wc)
-            is_site = True
 
     old_logs = [l for l in prev_state.get("logs", []) if "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "") and "nonnumeric" not in l.get("text", "")]
     mode_tag = "БОЙОВИЙ РЕЖИМ" if is_new_order else "РЕЖИМ НАВЧАННЯ"
@@ -228,19 +232,18 @@ if ideas:
         {"time": now, "text": f"[Розробники Lvl {levels['dev']}] {d}"},
         {"time": now, "text": f"[Школа Lvl {levels['school']}] {s}"}
     ]
-    if is_site: logs.insert(0, {"time": now, "text": f"[Реліз Сайту] Опубліковано site.html: {wt}"})
+    if is_site: logs.insert(0, {"time": now, "text": f"[Реліз Сайту] Опубліковано {saved_site_file}: {wt}"})
     elif saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
 
-    # Відправляємо в Telegram ТІЛЬКИ якщо був новий наказ від власника!
     if is_new_order:
-        site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + "/ai-cybercity/site.html"
+        site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + f"/ai-cybercity/{saved_site_file or 'site.html'}"
         rep = (
             f"✅ Завдання виконано! ({now} Київ) | [{eng}]\n"
             f"📌 Наказ: {order}\n\n"
             f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}"
         )
         if is_site:
-            rep += f"\n\n🌐 Живе посилання на сайт:\n{site_link}\n📄 Файл site.html збережено в репозиторії!"
+            rep += f"\n\n🌐 Живе посилання на 3-сторінковий сайт:\n{site_link}\n📄 Файл {saved_site_file} надіслано документом вище!"
         elif saved:
             rep += f"\n\n📦 Збережено в products.md: {wt}"
 
@@ -261,27 +264,19 @@ if ideas:
     )
 
     state = {
-    "time": now,
-    "btc": round(btc, 2),
-    "levels": levels,
-    "last_order": order if is_new_order else last_order,
-    "weather": weather,
-    "active_routes": active_routes,
-    "districts": [
-        {"id": "mayor", "name": "🏛 Мерія", "agent": "Головний Архітектор (Мер)", "color": "#ffd700", "x": 0, "y": 0, "lvl": 99, "task": m_task},
-        {"id": "school", "name": f"🎓 Школа Lvl {levels['school']}", "agent": "Магістр і Учні", "color": "#a855f7", "x": -110, "y": -80, "lvl": levels["school"], "task": d_tasks["school"]},
-        {"id": "crypto", "name": f"📈 Біржа Lvl {levels['crypto']}", "agent": "Крипто-Аналітик ЦБ", "color": "#00ff88", "x": 110, "y": -80, "lvl": levels["crypto"], "task": d_tasks["crypto"]},
-        {"id": "hackers", "name": f"💻 Хакери Lvl {levels['hackers']}", "agent": "Етичний хакер (Кібербезпека)", "color": "#ff0055", "x": -110, "y": 80, "lvl": levels["hackers"], "task": d_tasks["hackers"]},
-        {"id": "workers", "name": f"🏗 Промисловість Lvl {levels['workers']}", "agent": "Інженер-Будівельник", "color": "#ffaa00", "x": 110, "y": 80, "lvl": levels["workers"], "task": d_tasks["workers"]},
-        {"id": "dev", "name": f"🚀 Розробники Lvl {levels['dev']}", "agent": "Архітектор Сайту та Коду", "color": "#00f3ff", "x": 0, "y": 140, "lvl": levels["dev"], "task": d_tasks["dev"]}
-    ],
-    "logs": (logs + old_logs)[:40]
-}
-json.dump(state, open("city_state.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-
-# Генерація та відправка 3-сторінкового сайту в Telegram (тільки коли є новий наказ з Telegram)
-if is_new_order:
-    html_code = generate_full_site(order)
-    if html_code and TG_TOKEN and TG_CHAT:
-        saved_file = save_and_send_site(html_code, TG_CHAT, TG_TOKEN)
-        print(f"Сайт збережено та відправлено: {saved_file}")
+        "time": now,
+        "btc": round(btc, 2),
+        "levels": levels,
+        "last_order": order if is_new_order else last_order,
+        "active_routes": active_routes,
+        "districts": [
+            {"id": "mayor", "name": "🏛 Мерія", "agent": "Головний Архітектор (Мер)", "color": "#ffd700", "x": 0, "y": 0, "lvl": 99, "task": m},
+            {"id": "school", "name": f"🎓 Школа Lvl {levels['school']}", "agent": "Магістр і Учні", "color": "#a855f7", "x": -110, "y": -80, "lvl": levels["school"], "task": s},
+            {"id": "crypto", "name": f"📈 Біржа Lvl {levels['crypto']}", "agent": "Крипто-Аналітик ЦБ", "color": "#00ff88", "x": 110, "y": -80, "lvl": levels["crypto"], "task": t},
+    {"id": "hackers", "name": f"💻 Хакери Lvl {levels['hackers']}", "agent": "Етичний хакер (Кібербезпека)", "color": "#ff0055", "x": -110, "y": 80, "lvl": levels["hackers"], "task": h},
+            {"id": "workers", "name": f"🏗 Промисловість Lvl {levels['workers']}", "agent": "Інженер-Будівельник", "color": "#ffaa00", "x": 110, "y": 80, "lvl": levels["workers"], "task": w},
+            {"id": "dev", "name": f"🚀 Розробники Lvl {levels['dev']}", "agent": "Архітектор Сайту та Коду", "color": "#00f3ff", "x": 0, "y": 140, "lvl": levels["dev"], "task": d}
+        ],
+        "logs": (logs + old_logs)[:40]
+    }
+    json.dump(state, open("city_state.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
