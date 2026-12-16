@@ -15,9 +15,9 @@ def req_json(url, data=None, headers=None, timeout=45):
 
 def get_market_and_trends():
     urls = [
-        ("Крипто", "https://cointelegraph.com"),
-        ("AI/Стартапи", "https://techcrunch.com"),
-        ("Тренди розробки", "https://hnrss.org")
+        ("Крипто", "https://cointelegraph.com/rss"),
+        ("AI/Стартапи", "https://techcrunch.com/feed/"),
+        ("Тренди розробки", "https://hnrss.org/frontpage")
     ]
     res = []
     for tag, u in urls:
@@ -29,7 +29,7 @@ def get_market_and_trends():
 
     fng = "невідомо"
     try:
-        fng_data = req_json("https://alternative.me", timeout=8)["data"][0]
+        fng_data = req_json("https://api.alternative.me/fng/", timeout=8)["data"][0]
         fng = f"{fng_data['value']}/100 ({fng_data['value_classification']})"
     except: pass
 
@@ -199,12 +199,21 @@ except: pass
 
 tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
 order = ""
+msg_id = 0
 try:
-    for u in reversed(req_json(f"{tg_base}/getUpdates?offset=-1&limit=5", timeout=10).get("result", [])):
-        m = u.get("message", {})
-        if str(m.get("chat", {}).get("id")) == TG_CHAT and m.get("text") and not m["text"].startswith("/"):
-            order = m["text"].strip(); break
-except: pass
+    updates = req_json(f"{tg_base}/getUpdates?limit=30", timeout=10).get("result", [])
+    print(f"Отримано оновлень з TG: {len(updates)}")
+    for u in reversed(updates):
+        m = u.get("message") or u.get("edited_message") or {}
+        chat_id_str = str(m.get("chat", {}).get("id", ""))
+        txt = m.get("text", "").strip()
+        if chat_id_str == TG_CHAT and txt and not txt.startswith("/"):
+            order = txt
+            msg_id = m.get("message_id", 0)
+            print(f"Знайдено повідомлення [id={msg_id}]: {order}")
+            break
+except Exception as e:
+    print(f"Помилка читання TG getUpdates: {e}")
 
 rules = open("rules.txt", encoding="utf-8").read().strip() if os.path.exists("rules.txt") else "1. Розвивати місто."
 now = kyiv_now().strftime("%H:%M")
@@ -213,8 +222,9 @@ trends_text, fng_index = get_market_and_trends()
 prev_state = json.load(open("city_state.json", encoding="utf-8")) if os.path.exists("city_state.json") else {}
 levels = prev_state.get("levels", {"mayor": 1, "school": 1, "crypto": 1, "hackers": 1, "workers": 1, "dev": 1})
 last_order = prev_state.get("last_order", "")
+last_msg_id = prev_state.get("last_msg_id", 0)
 
-is_new_order = bool(order and order != last_order)
+is_new_order = bool(order and (msg_id != last_msg_id or order != last_order))
 
 if is_new_order:
     prompt = (
@@ -309,7 +319,7 @@ if ideas:
             rep += f"\n\n📦 Збережено в products.md: {wt}"
 
         try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
-        except: pass
+        except Exception as e: print(f"Помилка відправки звіту в TG: {e}")
 
         if saved and not file_type:
             try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
@@ -329,6 +339,7 @@ if ideas:
         "school": f"Lvl {levels['school']}",
         "levels": levels,
         "last_order": order if is_new_order else last_order,
+        "last_msg_id": msg_id if is_new_order else last_msg_id,
         "active_routes": active_routes,
         "districts": [
             {"id": "mayor", "name": "🏛️ Мерія", "agent": "Самий Головний (Мер)", "color": "#06b6d4", "x": 0.5, "y": 0.5, "lvl": 99, "task": m},
