@@ -150,7 +150,7 @@ def ask_raw_code(prompt, extract_fn):
             except Exception as e:
                 print(f"Gemini [{m}] код помилка: {e}")
     return None
-    def generate_full_site(topic, school_rules=""):
+def generate_full_site(topic, school_rules=""):
         prompt = (
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".\n'
         f'Обовʼязково врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
