@@ -78,38 +78,37 @@ def ask_ai(prompt):
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
     def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, token):
-    now_str = kyiv_now().strftime('%H%M')
-    filename = f"{prefix}_{now_str}.{ext}"
-
-    with open(filename, "w", encoding="utf-8") as f:
-        f.write(content)
-
-    tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
-    url = f"{tg_base}{token}/sendDocument"
-
-    boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
-    with open(filename, "rb") as doc:
-        file_content = doc.read()
-
-    body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption_text}: {filename}\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
-        f"Content-Type: {mime_type}\r\n\r\n"
-    ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
-
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            r.read()
-    except Exception as e:
+        now_str = kyiv_now().strftime('%H%M')
+        filename = f"{prefix}_{now_str}.{ext}"
+    
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(content)
+        tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
+        url = f"{tg_base}{token}/sendDocument"
+    
+        boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+        with open(filename, "rb") as doc:
+            file_content = doc.read()
+    
+        body = (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption_text}: {filename}\r\n'
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
+            f"Content-Type: {mime_type}\r\n\r\n"
+        ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                r.read()
+        except Exception as e:
         print(f"Помилка відправки файлу в Telegram: {e}")
 
     return filename
