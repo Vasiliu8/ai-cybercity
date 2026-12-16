@@ -151,7 +151,7 @@ def ask_raw_code(prompt, extract_fn):
                 print(f"Gemini [{m}] код помилка: {e}")
     return None
 def generate_full_site(topic, school_rules=""):
-        prompt = (
+    prompt = (
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".\n'
         f'Обовʼязково врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
         'Суворі технічні вимоги:\n'
@@ -160,7 +160,7 @@ def generate_full_site(topic, school_rules=""):
         '3. MOBILE-FIRST ТА АДАПТИВНІСТЬ: сайт має ідеально виглядати на телефоні (360px-430px) і ПК. Обовʼязково додай box-sizing: border-box, overflow-x: hidden, @media (max-width: 768px) з перебудовою сіток в 1 колонку, великі кнопки та обгортку overflow-x: auto для таблиць.\n'
         '4. ЧИСТОТА МОВИ: пиши виключно грамотною українською мовою без жодних ієрогліфів чи випадкових іноземних символів.\n'
         '5. Пиши код повністю від А до Я без скорочень. Поверни ТІЛЬКИ чистий HTML-код від <!DOCTYPE html> до </html>.'
-   )
+    )
     ticks = chr(96) * 3
     def extract_html(raw_text):
         t = raw_text.replace(ticks + "html", "").replace(ticks, "").strip()
