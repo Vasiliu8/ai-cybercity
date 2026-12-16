@@ -111,7 +111,7 @@ def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, t
         except Exception as e:
             print(f"Помилка відправки файлу в Telegram: {e}")
 
-    return filename
+        return filename
 
 def ask_raw_code(prompt, extract_fn):
     if OR_KEY:
