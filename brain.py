@@ -77,8 +77,178 @@ def ask_ai(prompt):
 
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
+    def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, token):
+    now_str = kyiv_now().strftime('%H%M')
+    filename = f"{prefix}_{now_str}.{ext}"
 
-saved = False
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(content)
+
+    tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
+    url = f"{tg_base}{token}/sendDocument"
+
+    boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+    with open(filename, "rb") as doc:
+        file_content = doc.read()
+
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption_text}: {filename}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
+        f"Content-Type: {mime_type}\r\n\r\n"
+    ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            r.read()
+    except Exception as e:
+        print(f"Помилка відправки файлу в Telegram: {e}")
+
+    return filename
+
+def ask_raw_code(prompt, extract_fn):
+    if OR_KEY:
+        or_url = "https://" + ".".join(["openrouter", "ai"]) + "/api/v1/chat/completions"
+        try:
+            r = req_json(
+                or_url,
+                {
+                    "model": "openrouter/free",
+                    "max_tokens": 16000,
+                    "messages": [{"role": "user", "content": prompt}]
+                },
+                {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
+                90
+            )
+            res = extract_fn(r["choices"][0]["message"]["content"])
+            if res: return res
+        except Exception as e:
+            print(f"OpenRouter код помилка: {e}")
+
+    if API_KEY:
+        g_url = "https://" + "".join(["generativelanguage", ".", "googleapis", ".", "com"]) + "/v1beta/"
+        for m in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
+            try:
+                r = req_json(
+                    f"{g_url}{m}:generateContent?key={API_KEY}",
+                    {
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"maxOutputTokens": 16000}
+                    },
+                    {"Content-Type": "application/json"},
+                    90
+                )
+                res = extract_fn(r["candidates"][0]["content"]["parts"][0]["text"])
+                if res: return res
+            except Exception as e:
+                print(f"Gemini [{m}] код помилка: {e}")
+    return None
+    def generate_full_site(topic, school_rules=""):
+    prompt = (
+        f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".\n'
+        f'Обовʼязково врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
+        'Суворі технічні вимоги:\n'
+        '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі.\n'
+        '2. Реалізуй 3 повноцінні сторінки з миттєвим перемиканням без перезавантаження (через JS-вкладки).\n'
+        '3. MOBILE-FIRST ТА АДАПТИВНІСТЬ: сайт має ідеально виглядати на телефоні (360px-430px) і ПК. Обовʼязково додай box-sizing: border-box, overflow-x: hidden, @media (max-width: 768px) з перебудовою сіток в 1 колонку, великі кнопки та обгортку overflow-x: auto для таблиць.\n'
+        '4. ЧИСТОТА МОВИ: пиши виключно грамотною українською мовою без жодних ієрогліфів чи випадкових іноземних символів.\n'
+        '5. Пиши код повністю від А до Я без скорочень. Поверни ТІЛЬКИ чистий HTML-код від <!DOCTYPE html> до </html>.'
+    )
+    ticks = chr(96) * 3
+    def extract_html(raw_text):
+        t = raw_text.replace(ticks + "html", "").replace(ticks, "").strip()
+        s = t.lower().find("<!doctype")
+        if s == -1: s = t.lower().find("<html")
+        e = t.lower().rfind("</html>")
+        if s != -1 and e != -1: return t[s:e+7]
+        return t if "<html" in t.lower() else None
+
+    return ask_raw_code(prompt, extract_html)
+
+def generate_full_bot(topic, school_rules=""):
+    prompt = (
+        f'Напиши повноцінного, готового до запуску Telegram-бота на Python на тему: "{topic}".\n'
+        f'Врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
+        'Суворі технічні вимоги:\n'
+        '1. Весь код має бути в ОДНОМУ файлі .py, готовому до запуску.\n'
+        '2. Використовуй бібліотеку aiogram 3.x або pyTelegramBotAPI (telebot) з чіткою обробкою команд (/start, меню, кнопки, логіка роботи).\n'
+        '3. Токен бота винеси у змінну BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВ_ТОКЕН_СЮДИ").\n'
+        '4. Пиши повний робочий код від А до Я без скорочень чи заглушок типу "# тут логіка".\n'
+        '5. Поверни ТІЛЬКИ чистий Python-код без жодних пояснень чи markdown-тегів.'
+    )
+    ticks = chr(96) * 3
+    def extract_py(raw_text):
+        t = raw_text.replace(ticks + "python", "").replace(ticks + "py", "").replace(ticks, "").strip()
+        return t if ("import " in t and len(t) > 150) else None
+
+    return ask_raw_code(prompt, extract_py)
+    # Живий курс BTC
+btc = 95000.0
+try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
+except: pass
+
+tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
+order = ""
+try:
+    for u in reversed(req_json(f"{tg_base}/getUpdates?offset=-1&limit=5", timeout=10).get("result", [])):
+        m = u.get("message", {})
+        if str(m.get("chat", {}).get("id")) == TG_CHAT and m.get("text") and not m["text"].startswith("/"):
+            order = m["text"].strip(); break
+except: pass
+
+rules = open("rules.txt", encoding="utf-8").read().strip() if os.path.exists("rules.txt") else "1. Розвивати місто."
+now = kyiv_now().strftime("%H:%M")
+trends_text, fng_index = get_market_and_trends()
+
+prev_state = json.load(open("city_state.json", encoding="utf-8")) if os.path.exists("city_state.json") else {}
+levels = prev_state.get("levels", {"mayor": 1, "school": 1, "crypto": 1, "hackers": 1, "workers": 1, "dev": 1})
+last_order = prev_state.get("last_order", "")
+
+is_new_order = bool(order and order != last_order)
+
+if is_new_order:
+    prompt = (
+        f"Ти 6 AI-агентів живого офісу (BTC=${btc}). НОВИЙ НАКАЗ ВЛАСНИКА: '{order}'.\n"
+        f"Рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}.\n"
+        f"Закони Школи:\n{rules}\n"
+        f"ЗАВДАННЯ: Виконайте наказ максимально якісно! Якщо просять звичайний невеликий код — напиши його у поле 'w_code'. (Якщо просять сайт або бота — 'w_code' залиш пустим, бо окремий файл згенерується автоматично).\n"
+        f"Відповідай ТІЛЬКИ валідним JSON українською: "
+        f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"коментар трейдера 1 речення\",\"hacker\":\"перевірка безпеки 1-2 речення\",\"worker\":\"що доповнив у дизайні/текстах 1-2 речення\",\"dev\":\"опис створеного продукту 1-2 речення\",\"school\":\"висновок для бази знань 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва проєкту\",\"w_code\":\"\"}}"
+    )
+else:
+    prompt = (
+        f"Ти 6 AI-агентів живого офісу (BTC=${btc}, Fear&Greed={fng_index}). Нових наказів немає — йде РЕЖИМ НАВЧАННЯ В ШКОЛІ.\n"
+        f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.\n"
+        f"Свіжі тренди:\n{trends_text}\n"
+        f"Закони Школи:\n{rules}\n"
+        f"ЗАВДАННЯ: Виберіть одного агента ('learner': 'dev', 'hackers', 'workers' або 'crypto'), який іде в Школу вивчати свіжі тренди та закривати слабкі місця. Не створюйте нових файлів ('w_code' залиш пустим).\n"
+        f"Відповідай ТІЛЬКИ валідним JSON українською: "
+        f"{{\"mayor\":\"координація навчання 1 речення\",\"trader\":\"аналіз ринку по BTC і F&G 1 речення\",\"hacker\":\"новий прийом безпеки 1 речення\",\"worker\":\"нова ідея упаковки 1 речення\",\"dev\":\"нова технологія з трендів 1 речення\",\"school\":\"конкретний новий урок для rules.txt 1-2 речення\",\"learner\":\"hackers\",\"w_title\":\"\",\"w_code\":\"\"}}"
+    )
+
+ideas = ask_ai(prompt)
+if ideas:
+    eng = ideas.get("_eng", "AI")
+    m, t, h, w, d, s = ideas.get("mayor",""), ideas.get("trader",""), ideas.get("hacker",""), ideas.get("worker",""), ideas.get("dev",""), ideas.get("school","")
+    wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "").strip()
+    learner = ideas.get("learner", "dev")
+    if learner not in levels: learner = "dev"
+
+    levels[learner] += 1
+    levels["school"] += 1
+
+    if len(s) > 10 and s not in rules:
+        open("rules.txt", "a", encoding="utf-8").write(f"\n- [{now}] ({learner.upper()} Lvl {levels[learner]}) {s}")
+
+    saved = False
     file_type = ""
     saved_filename = ""
 
@@ -139,114 +309,6 @@ saved = False
             try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
             except: pass
         logs.insert(0, {"time": now, "text": "[Зв'язок] Звіт про виконання надіслано в TG!"})
-    # Живий курс BTC
-btc = 95000.0
-try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
-except: pass
-
-tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
-order = ""
-try:
-    for u in reversed(req_json(f"{tg_base}/getUpdates?offset=-1&limit=5", timeout=10).get("result", [])):
-        m = u.get("message", {})
-        if str(m.get("chat", {}).get("id")) == TG_CHAT and m.get("text") and not m["text"].startswith("/"):
-            order = m["text"].strip(); break
-except: pass
-
-rules = open("rules.txt", encoding="utf-8").read().strip() if os.path.exists("rules.txt") else "1. Розвивати місто."
-now = kyiv_now().strftime("%H:%M")
-trends_text, fng_index = get_market_and_trends()
-
-prev_state = json.load(open("city_state.json", encoding="utf-8")) if os.path.exists("city_state.json") else {}
-levels = prev_state.get("levels", {"mayor": 1, "school": 1, "crypto": 1, "hackers": 1, "workers": 1, "dev": 1})
-last_order = prev_state.get("last_order", "")
-
-is_new_order = bool(order and order != last_order)
-
-if is_new_order:
-    prompt = (
-        f"Ти 6 AI-агентів живого офісу (BTC=${btc}). НОВИЙ НАКАЗ ВЛАСНИКА: '{order}'.\n"
-        f"Рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}.\n"
-        f"Закони Школи:\n{rules}\n"
-        f"ЗАВДАННЯ: Виконайте наказ максимально якісно! Якщо просять складний код, скрипт або бота — напиши його повністю у поле 'w_code'. (Якщо просять сайт — 'w_code' можна залишити пустим, бо окремий 3-сторінковий сайт згенерується автоматично).\n"
-        f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"коментар трейдера 1 речення\",\"hacker\":\"перевірка безпеки 1-2 речення\",\"worker\":\"що доповнив у дизайні/текстах 1-2 речення\",\"dev\":\"опис створеного продукту 1-2 речення\",\"school\":\"висновок для бази знань 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва проєкту\",\"w_code\":\"\"}}"
-    )
-else:
-    prompt = (
-        f"Ти 6 AI-агентів живого офісу (BTC=${btc}, Fear&Greed={fng_index}). Нових наказів немає — йде РЕЖИМ НАВЧАННЯ В ШКОЛІ.\n"
-        f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.\n"
-        f"Свіжі тренди:\n{trends_text}\n"
-        f"Закони Школи:\n{rules}\n"
-        f"ЗАВДАННЯ: Виберіть одного агента ('learner': 'dev', 'hackers', 'workers' або 'crypto'), який іде в Школу вивчати свіжі тренди та закривати слабкі місця. Не створюйте нових файлів ('w_code' залиш пустим).\n"
-        f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f"{{\"mayor\":\"координація навчання 1 речення\",\"trader\":\"аналіз ринку по BTC і F&G 1 речення\",\"hacker\":\"новий прийом безпеки 1 речення\",\"worker\":\"нова ідея упаковки 1 речення\",\"dev\":\"нова технологія з трендів 1 речення\",\"school\":\"конкретний новий урок для rules.txt 1-2 речення\",\"learner\":\"hackers\",\"w_title\":\"\",\"w_code\":\"\"}}"
-    )
-
-ideas = ask_ai(prompt)
-if ideas:
-    eng = ideas.get("_eng", "AI")
-    m, t, h, w, d, s = ideas.get("mayor",""), ideas.get("trader",""), ideas.get("hacker",""), ideas.get("worker",""), ideas.get("dev",""), ideas.get("school","")
-    wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "").strip()
-    learner = ideas.get("learner", "dev")
-    if learner not in levels: learner = "dev"
-
-    levels[learner] += 1
-    levels["school"] += 1
-
-    if len(s) > 10 and s not in rules:
-        open("rules.txt", "a", encoding="utf-8").write(f"\n- [{now}] ({learner.upper()} Lvl {levels[learner]}) {s}")
-
-    saved = False
-    is_site = False
-    saved_site_file = ""
-
-    if is_new_order and any(word in order.lower() for word in ["сайт", "лендінг", "сторінк", "web", "html", "візитк"]):
-        html_code = generate_full_site(order)
-        if html_code and TG_TOKEN and TG_CHAT:
-            saved_site_file = save_and_send_site(html_code, TG_CHAT, TG_TOKEN)
-            open("site.html", "w", encoding="utf-8").write(html_code)
-            is_site = True
-            saved = True
-
-    if is_new_order and not is_site and len(wc) > 30:
-        old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity\n\n", "") if os.path.exists("products.md") else ""
-        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']})\nЗавдання: {order}\n\n{wc}\n\n---\n\n{old_p}")
-        saved = True
-
-    old_logs = [l for l in prev_state.get("logs", []) if "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "") and "nonnumeric" not in l.get("text", "")]
-    mode_tag = "БОЙОВИЙ РЕЖИМ" if is_new_order else "РЕЖИМ НАВЧАННЯ"
-    logs = [
-        {"time": now, "text": f"[{mode_tag}] {learner.upper()} підвищив рівень у Школі → Lvl {levels[learner]}!"},
-        {"time": now, "text": f"[Мерія] {m}"},
-        {"time": now, "text": f"[Біржа Lvl {levels['crypto']}] BTC: ${btc} | F&G: {fng_index}. {t}"},
-        {"time": now, "text": f"[Хакери Lvl {levels['hackers']}] {h}"},
-        {"time": now, "text": f"[Спеціалісти Lvl {levels['workers']}] {w}"},
-        {"time": now, "text": f"[Розробники Lvl {levels['dev']}] {d}"},
-        {"time": now, "text": f"[Школа Lvl {levels['school']}] {s}"}
-    ]
-    if is_site: logs.insert(0, {"time": now, "text": f"[Реліз Сайту] Опубліковано {saved_site_file}: {wt}"})
-    elif saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
-
-    if is_new_order:
-        site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + f"/ai-cybercity/{saved_site_file or 'site.html'}"
-        rep = (
-            f"✅ Завдання виконано! ({now} Київ) | [{eng}]\n"
-            f"📌 Наказ: {order}\n\n"
-            f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}"
-        )
-        if is_site:
-            rep += f"\n\n🌐 Живе посилання на 3-сторінковий сайт:\n{site_link}\n📄 Файл {saved_site_file} надіслано документом вище!"
-        elif saved:
-            rep += f"\n\n📦 Збережено в products.md: {wt}"
-
-        try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
-        except: pass
-
-        if saved and not is_site:
-            try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
-            except: pass
-        logs.insert(0, {"time": now, "text": "[Зв'язок] Звіт про виконання надіслано в TG!"})
     else:
         logs.insert(0, {"time": now, "text": "[Школа] Тихе навчання завершено (без спаму в TG)."})
 
@@ -255,7 +317,6 @@ if ideas:
         if is_new_order else
         [{"from": learner, "to": "school", "label": f"📚 Навчання (Lvl {levels[learner]})"}]
     )
-
     state = {
         "time": now,
         "btc": round(btc, 2),
