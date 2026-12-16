@@ -77,7 +77,7 @@ def ask_ai(prompt):
 
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
-    def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, token):
+def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, token):
         now_str = kyiv_now().strftime('%H%M')
         filename = f"{prefix}_{now_str}.{ext}"
     
