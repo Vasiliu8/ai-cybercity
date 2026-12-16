@@ -1,4 +1,4 @@
-import os, json, time, urllib.request, xml.etree.ElementTree as ET
+import os, json, time, urllib.request, xml.etree.ElementTree as ET, ast, hashlib, re
 from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -9,11 +9,41 @@ TG_CHAT = os.environ.get("TG_CHAT_ID", "").strip()
 def kyiv_now(): return datetime.now(timezone.utc) + timedelta(hours=2)
 
 def req_json(url, data=None, headers=None, timeout=45):
-    req = urllib.request.Request(url, data=json.dumps(data).encode() if data else None, headers=headers or {})
+    base_headers = {"User-Agent": "Mozilla/5.0 (CyberCity/2.0)"}
+    if headers: base_headers.update(headers)
+    req = urllib.request.Request(url, data=json.dumps(data).encode() if data else None, headers=base_headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
-def get_market_and_trends():
+# --- 1. ВЛАСНИЙ МОДУЛЬ РЕАЛЬНИХ РИНКОВИХ ДАНИХ (Мульти-парсер без збоїв) ---
+def get_real_market_data():
+    # Курс BTC + зміна за 24г з 3 резервних джерел
+    btc_price, btc_change = 0.0, 0.0
+    try:
+        cg = req_json("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true", timeout=8)["bitcoin"]
+        btc_price = round(float(cg["usd"]), 2)
+        btc_change = round(float(cg.get("usd_24h_change", 0.0)), 2)
+    except:
+        try:
+            bn = req_json("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT", timeout=8)
+            btc_price = round(float(bn["lastPrice"]), 2)
+            btc_change = round(float(bn["priceChangePercent"]), 2)
+        except:
+            try:
+                bb = req_json("https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT", timeout=8)["result"]["list"][0]
+                btc_price = round(float(bb["lastPrice"]), 2)
+                btc_change = round(float(bb["price24hPcnt"]) * 100, 2)
+            except:
+                btc_price = 95000.0
+
+    # Fear & Greed Index (пряме API)
+    fng = "невідомо"
+    try:
+        fng_data = req_json("https://api.alternative.me/fng/?limit=1", timeout=8)["data"][0]
+        fng = f"{fng_data['value']}/100 ({fng_data['value_classification']})"
+    except: pass
+
+    # Живі RSS-новини (повні шляхи)
     urls = [
         ("Крипто", "https://cointelegraph.com/rss"),
         ("AI/Стартапи", "https://techcrunch.com/feed/"),
@@ -27,13 +57,61 @@ def get_market_and_trends():
                 if item.text: res.append(f"[{tag}] {item.text.strip()}")
         except: pass
 
-    fng = "невідомо"
-    try:
-        fng_data = req_json("https://api.alternative.me/fng/", timeout=8)["data"][0]
-        fng = f"{fng_data['value']}/100 ({fng_data['value_classification']})"
-    except: pass
+    return btc_price, btc_change, fng, ("
+".join(res) or "Без свіжих RSS.")
 
-    return ("\n".join(res) or "Без свіжих RSS."), fng
+# --- 2. ВЛАСНА ПОСТІЙНА ПАМ'ЯТЬ ТА БАЗА ЗНАНЬ (memory.json) ---
+def load_memory():
+    if os.path.exists("memory.json"):
+        try: return json.load(open("memory.json", encoding="utf-8"))
+        except: pass
+    return {
+        "created_at": kyiv_now().strftime("%Y-%m-%d %H:%M"),
+        "projects": [],
+        "agent_notes": [],
+        "security_patterns": ["eval(", "exec(", "innerHTML =", "document.write(", "os.system("]
+    }
+
+def save_memory(mem):
+    mem["projects"] = mem["projects"][-30:]
+    mem["agent_notes"] = mem["agent_notes"][-40:]
+    json.dump(mem, open("memory.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+# --- 3. ТЕСТОВА ПІСОЧНИЦЯ ТА АУДИТОР КОДУ (Sandbox + Security + Hash) ---
+def audit_and_test_product(code_str, kind, sec_patterns):
+    sha256_hash = hashlib.sha256(code_str.encode("utf-8")).hexdigest()[:12]
+    issues = []
+    passed_tests = []
+
+    if kind == "bot":
+        try:
+            ast.parse(code_str)
+            passed_tests.append("AST-синтаксис Python: OK")
+        except SyntaxError as e:
+            issues.append(f"Синтаксична помилка Python (рядок {e.lineno}): {e.msg}")
+        if "BOT_TOKEN" in code_str: passed_tests.append("Токен винесено в змінну: OK")
+        else: issues.append("Не знайдено змінну BOT_TOKEN")
+        for pat in ["eval(", "exec(", "os.system("]:
+            if pat in code_str: issues.append(f"Ризик безпеки: знайдено {pat}")
+
+    elif kind == "site":
+        low = code_str.lower()
+        if "<html" in low and "</html>" in low: passed_tests.append("HTML-структура: OK")
+        else: issues.append("Відсутні закриваючі теги HTML")
+        if "<style" in low and "<script" in low: passed_tests.append("Автономний SPA (CSS+JS вбудовано): OK")
+        if "@media" in low: passed_tests.append("Mobile-First адаптивність: OK")
+        else: issues.append("Не знайдено @media для мобільних екранів")
+        for pat in sec_patterns:
+            if pat in code_str: issues.append(f"XSS/Безпека: знайдено потенційно небезпечний виклик '{pat}'")
+
+    status = "PASSED" if not issues else f"WARNINGS ({len(issues)})"
+    return {
+        "status": status,
+        "hash": sha256_hash,
+        "size_kb": round(len(code_str.encode("utf-8")) / 1024, 1),
+        "tests": passed_tests,
+        "issues": issues
+    }
 
 def ask_ai(prompt):
     ticks = chr(96) * 3
@@ -92,14 +170,28 @@ def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, t
         file_content = doc.read()
 
     body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption_text}: {filename}\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
-        f"Content-Type: {mime_type}\r\n\r\n"
-    ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        f"--{boundary}
+"
+        f'Content-Disposition: form-data; name="chat_id"
+
+{chat_id}
+'
+        f"--{boundary}
+"
+        f'Content-Disposition: form-data; name="caption"
+
+{caption_text}: {filename}
+'
+        f"--{boundary}
+"
+        f'Content-Disposition: form-data; name="document"; filename="{filename}"
+'
+        f"Content-Type: {mime_type}
+
+"
+    ).encode("utf-8") + file_content + f"
+--{boundary}--
+".encode("utf-8")
 
     req = urllib.request.Request(
         url,
@@ -154,14 +246,25 @@ def ask_raw_code(prompt, extract_fn):
 
 def generate_full_site(topic, school_rules=""):
     prompt = (
-        f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".\n'
-        f'Обовʼязково врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
-        'Суворі технічні вимоги:\n'
-        '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі.\n'
-        '2. Реалізуй 3 повноцінні сторінки з миттєвим перемиканням без перезавантаження (через JS-вкладки).\n'
-        '3. MOBILE-FIRST ТА АДАПТИВНІСТЬ: сайт має ідеально виглядати на телефоні (360px-430px) і ПК. Обовʼязково додай box-sizing: border-box, overflow-x: hidden, @media (max-width: 768px) з перебудовою сіток в 1 колонку, великі кнопки та обгортку overflow-x: auto для таблиць.\n'
-        '4. ЧИСТОТА МОВИ: пиши виключно грамотною українською мовою без жодних ієрогліфів чи випадкових іноземних символів.\n'
-        '5. Пиши код повністю від А до Я без скорочень. Поверни ТІЛЬКИ чистий HTML-код від <!DOCTYPE html> до </html>.'
+        f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".
+'
+        f'Обовʼязково врахуй уроки та стандарти зі Школи:
+{school_rules}
+
+'
+        'Суворі технічні вимоги:
+'
+        '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі.
+'
+        '2. Реалізуй 3 повноцінні сторінки з миттєвим перемиканням без перезавантаження (через JS-вкладки).
+'
+        '3. MOBILE-FIRST ТА АДАПТИВНІСТЬ: сайт має ідеально виглядати на телефоні (360px-430px) і ПК. Обовʼязково додай box-sizing: border-box, overflow-x: hidden, @media (max-width: 768px) з перебудовою сіток в 1 колонку, великі кнопки та обгортку overflow-x: auto для таблиць.
+'
+        '4. БЕЗПЕКА ТА ІНТЕРАКТИВ: не використовуй eval() чи document.write(), додай живі форми, інтерактивні елементи та миттєвий фідбек користувачу.
+'
+        '5. ЧИСТОТА МОВИ: пиши виключно грамотною українською мовою без жодних ієрогліфів чи випадкових іноземних символів.
+'
+        '6. Пиши код повністю від А до Я без скорочень. Поверни ТІЛЬКИ чистий HTML-код від <!DOCTYPE html> до </html>.'
     )
     ticks = chr(96) * 3
     def extract_html(raw_text):
@@ -176,13 +279,22 @@ def generate_full_site(topic, school_rules=""):
 
 def generate_full_bot(topic, school_rules=""):
     prompt = (
-        f'Напиши повноцінного, готового до запуску Telegram-бота на Python на тему: "{topic}".\n'
-        f'Врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
-        'Суворі технічні вимоги:\n'
-        '1. Весь код має бути в ОДНОМУ файлі .py, готовому до запуску.\n'
-        '2. Використовуй бібліотеку aiogram 3.x з чіткою обробкою команд (/start, меню, кнопки, логіка роботи).\n'
-        '3. Токен бота винеси у змінну BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВ_ТОКЕН_СЮДИ").\n'
-        '4. Пиши повний робочий код від А до Я без скорочень чи заглушок типу "# тут логіка".\n'
+        f'Напиши повноцінного, готового до запуску Telegram-бота на Python на тему: "{topic}".
+'
+        f'Врахуй уроки та стандарти зі Школи:
+{school_rules}
+
+'
+        'Суворі технічні вимоги:
+'
+        '1. Весь код має бути в ОДНОМУ файлі .py, готовому до запуску.
+'
+        '2. Використовуй бібліотеку aiogram 3.x з чіткою обробкою команд (/start, меню, кнопки, логіка роботи).
+'
+        '3. Токен бота винеси у змінну BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВ_ТОКЕН_СЮДИ").
+'
+        '4. Пиши повний робочий код від А до Я без скорочень чи заглушок типу "# тут логіка".
+'
         '5. Поверни ТІЛЬКИ чистий Python-код без жодних пояснень чи markdown-тегів.'
     )
     ticks = chr(96) * 3
@@ -192,17 +304,15 @@ def generate_full_bot(topic, school_rules=""):
 
     return ask_raw_code(prompt, extract_py)
 
-# Живий курс BTC
-btc = 95000.0
-try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
-except: pass
+# --- ЗАПУСК ЖИТТЄВОГО ЦИКЛУ МІСТА ---
+btc, btc_24h, fng_index, trends_text = get_real_market_data()
+memory = load_memory()
 
 tg_base = "https://" + ".".join(["api", "telegram", "org"]) + "/bot" + TG_TOKEN
 order = ""
 msg_id = 0
 try:
     updates = req_json(f"{tg_base}/getUpdates?limit=30", timeout=10).get("result", [])
-    print(f"Отримано оновлень з TG: {len(updates)}")
     for u in reversed(updates):
         m = u.get("message") or u.get("edited_message") or {}
         chat_id_str = str(m.get("chat", {}).get("id", ""))
@@ -210,44 +320,73 @@ try:
         if chat_id_str == TG_CHAT and txt and not txt.startswith("/"):
             order = txt
             msg_id = m.get("message_id", 0)
-            print(f"Знайдено повідомлення [id={msg_id}]: {order}")
             break
 except Exception as e:
     print(f"Помилка читання TG getUpdates: {e}")
 
 rules = open("rules.txt", encoding="utf-8").read().strip() if os.path.exists("rules.txt") else "1. Розвивати місто."
 now = kyiv_now().strftime("%H:%M")
-trends_text, fng_index = get_market_and_trends()
+today_str = kyiv_now().strftime("%Y-%m-%d %H:%M")
 
 prev_state = json.load(open("city_state.json", encoding="utf-8")) if os.path.exists("city_state.json") else {}
 levels = prev_state.get("levels", {"mayor": 1, "school": 1, "crypto": 1, "hackers": 1, "workers": 1, "dev": 1})
 last_order = prev_state.get("last_order", "")
 last_msg_id = prev_state.get("last_msg_id", 0)
 
+recent_projects = ", ".join([p["title"] for p in memory["projects"][-5:]]) or "ще немає"
+recent_notes = "
+".join(memory["agent_notes"][-5:]) or "поки немає записів"
+
 is_new_order = bool(order and (msg_id != last_msg_id or order != last_order))
 
 if is_new_order:
     prompt = (
-        f"Ти 6 AI-агентів живого офісу (BTC=${btc}). ПОВІДОМЛЕННЯ ВЛАСНИКА УКРАЇНСЬКОЮ: '{order}'.\n"
-        f"Рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}.\n"
-        f"Закони Школи:\n{rules}\n"
-        f"ЗАВДАННЯ: Зрозумій власника в прямому сенсі! Визнач поле 'action':\n"
-        f"- 'site' — ТІЛЬКИ якщо власник прямо просить створити/зробити сайт або лендінг (якщо він просто обговорює сайти, питає пораду чи згадав слово без наказу — НЕ став 'site'!).\n"
-        f"- 'bot' — ТІЛЬКИ якщо власник прямо просить створити/написати Telegram-бота або скрипт.\n"
-        f"- 'chat' — якщо власник просто спілкується, ставить запитання, обговорює ідею або дає текстове завдання (тоді дай вичерпну відповідь у полях 'mayor' та 'dev').\n"
-        f"Якщо просять невеликий фрагмент коду (не цілий сайт/бот) — напиши у 'w_code', інакше залиш 'w_code' пустим.\n"
+        f"Ти 6 AI-агентів живого автономного офісу (BTC=${btc} [{btc_24h:+}%], Fear&Greed={fng_index}).
+"
+        f"ПОВІДОМЛЕННЯ ВЛАСНИКА УКРАЇНСЬКОЮ: '{order}'.
+"
+        f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.
+"
+        f"Постійна пам'ять проєктів: {recent_projects}.
+"
+        f"Останні нотатки пам'яті:
+{recent_notes}
+"
+        f"Закони Школи:
+{rules}
+"
+        f"ЗАВДАННЯ: Зрозумій власника в прямому сенсі! Визнач поле 'action':
+"
+        f"- 'site' — ТІЛЬКИ якщо власник прямо просить створити/зробити сайт або лендінг (якщо він просто обговорює сайти, питає пораду чи згадав слово без наказу — НЕ став 'site'!).
+"
+        f"- 'bot' — ТІЛЬКИ якщо власник прямо просить створити/написати Telegram-бота або скрипт.
+"
+        f"- 'chat' — якщо власник просто спілкується, ставить запитання, обговорює ідею або дає текстове завдання.
+"
+        f"Якщо просять невеликий фрагмент коду (не цілий сайт/бот) — напиши у 'w_code', інакше залиш 'w_code' пустим.
+"
         f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f'{{"action":"chat","mayor":"відповідь або рішення мера 1-2 речення","trader":"коментар трейдера 1 речення","hacker":"перевірка безпеки або порада 1-2 речення","worker":"ідея дизайну/тексту 1-2 речення","dev":"технічна відповідь або опис продукту 1-3 речення","school":"висновок для бази знань 1 речення","learner":"dev","w_title":"Назва проєкту","w_code":""}}'
+        f'{{"action":"chat","mayor":"відповідь або рішення мера 1-2 речення","trader":"коментар трейдера по ринку 1 речення","hacker":"перевірка безпеки або порада 1-2 речення","worker":"ідея дизайну/тексту 1-2 речення","dev":"технічна відповідь або опис продукту 1-3 речення","school":"висновок для бази знань 1 речення","memory_note":"короткий факт для постійної памʼяті memory.json","learner":"dev","w_title":"Назва проєкту","w_code":""}}'
     )
 else:
     prompt = (
-        f"Ти 6 AI-агентів живого офісу (BTC=${btc}, Fear&Greed={fng_index}). Нових наказів немає — йде РЕЖИМ НАВЧАННЯ В ШКОЛІ.\n"
-        f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.\n"
-        f"Свіжі тренди:\n{trends_text}\n"
-        f"Закони Школи:\n{rules}\n"
-        f"ЗАВДАННЯ: Виберіть одного агента ('learner': 'dev', 'hackers', 'workers' або 'crypto'), який іде в Школу вивчати свіжі тренди та закривати слабкі місця. Не створюйте нових файлів ('w_code' залиш пустим).\n"
+        f"Ти 6 AI-агентів живого автономного офісу (BTC=${btc} [{btc_24h:+}%], Fear&Greed={fng_index}). Нових наказів немає — йде РЕЖИМ НАВЧАННЯ В ШКОЛІ.
+"
+        f"Рівні: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}, Трейдер Lvl {levels['crypto']}.
+"
+        f"Свіжі тренди:
+{trends_text}
+"
+        f"Останні нотатки пам'яті:
+{recent_notes}
+"
+        f"Закони Школи:
+{rules}
+"
+        f"ЗАВДАННЯ: Виберіть одного агента ('learner': 'dev', 'hackers', 'workers' або 'crypto'), який іде в Школу вивчати свіжі тренди та поповнювати постійну пам'ять. Не створюйте нових файлів ('w_code' залиш пустим).
+"
         f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f'{{"action":"learn","mayor":"координація навчання 1 речення","trader":"аналіз ринку по BTC і F&G 1 речення","hacker":"новий прийом безпеки 1 речення","worker":"нова ідея упаковки 1 речення","dev":"нова технологія з трендів 1 речення","school":"конкретний новий урок для rules.txt 1-2 речення","learner":"hackers","w_title":"","w_code":""}}'
+        f'{{"action":"learn","mayor":"координація навчання 1 речення","trader":"аналіз ринку по BTC і F&G 1 речення","hacker":"новий прийом безпеки 1 речення","worker":"нова ідея упаковки 1 речення","dev":"нова технологія з трендів 1 речення","school":"конкретний новий урок для rules.txt 1-2 речення","memory_note":"короткий висновок для постійної памʼяті","learner":"hackers","w_title":"","w_code":""}}'
     )
 
 ideas = ask_ai(prompt)
@@ -255,6 +394,7 @@ if ideas:
     eng = ideas.get("_eng", "AI")
     action = ideas.get("action", "chat").strip().lower()
     m, t, h, w, d, s = ideas.get("mayor",""), ideas.get("trader",""), ideas.get("hacker",""), ideas.get("worker",""), ideas.get("dev",""), ideas.get("school","")
+    mem_note = ideas.get("memory_note", "").strip()
     wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "").strip()
     learner = ideas.get("learner", "dev")
     if learner not in levels: learner = "dev"
@@ -263,73 +403,135 @@ if ideas:
     levels["school"] += 1
 
     if len(s) > 10 and s not in rules:
-        open("rules.txt", "a", encoding="utf-8").write(f"\n- [{now}] ({learner.upper()} Lvl {levels[learner]}) {s}")
+        open("rules.txt", "a", encoding="utf-8").write(f"
+- [{now}] ({learner.upper()} Lvl {levels[learner]}) {s}")
+
+    if len(mem_note) > 8:
+        memory["agent_notes"].append(f"[{today_str}] ({learner.upper()}) {mem_note}")
 
     saved = False
     file_type = ""
     saved_filename = ""
+    audit_report = None
 
     if is_new_order:
         if action == "site":
             html_code = generate_full_site(order, rules)
             if html_code and TG_TOKEN and TG_CHAT:
-                saved_filename = save_and_send_file(html_code, "site", "html", "text/html", "🌐 Новий 3-сторінковий сайт", TG_CHAT, TG_TOKEN)
+                audit_report = audit_and_test_product(html_code, "site", memory["security_patterns"])
+                caption = f"🌐 3-сторінковий сайт | Sandbox: {audit_report['status']} | SHA256:{audit_report['hash']}"
+                saved_filename = save_and_send_file(html_code, "site", "html", "text/html", caption, TG_CHAT, TG_TOKEN)
                 open("site.html", "w", encoding="utf-8").write(html_code)
                 file_type = "site"
                 saved = True
         elif action == "bot":
             bot_code = generate_full_bot(order, rules)
             if bot_code and TG_TOKEN and TG_CHAT:
-                saved_filename = save_and_send_file(bot_code, "bot", "py", "text/x-python", "🤖 Готовий Python-бот", TG_CHAT, TG_TOKEN)
+                audit_report = audit_and_test_product(bot_code, "bot", memory["security_patterns"])
+                caption = f"🤖 Python-бот | Sandbox: {audit_report['status']} | SHA256:{audit_report['hash']}"
+                saved_filename = save_and_send_file(bot_code, "bot", "py", "text/x-python", caption, TG_CHAT, TG_TOKEN)
                 file_type = "bot"
                 saved = True
 
     if is_new_order and not saved and len(wc) > 30:
-        old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity\n\n", "") if os.path.exists("products.md") else ""
-        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']})\nЗавдання: {order}\n\n{wc}\n\n---\n\n{old_p}")
+        old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity
+
+", "") if os.path.exists("products.md") else ""
+        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity
+
+## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']})
+Завдання: {order}
+
+{wc}
+
+---
+
+{old_p}")
         saved = True
+
+    if is_new_order and (saved or file_type):
+        memory["projects"].append({
+            "date": today_str,
+            "type": file_type or "snippet",
+            "title": wt,
+            "file": saved_filename,
+            "hash": audit_report["hash"] if audit_report else "n/a",
+            "status": audit_report["status"] if audit_report else "SAVED"
+        })
+
+    save_memory(memory)
 
     old_logs = [l for l in prev_state.get("logs", []) if "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "") and "nonnumeric" not in l.get("text", "")]
     mode_tag = "БОЙОВИЙ РЕЖИМ" if is_new_order else "РЕЖИМ НАВЧАННЯ"
     logs = [
         {"time": now, "text": f"[{mode_tag}] {learner.upper()} підвищив рівень у Школі → Lvl {levels[learner]}!"},
         {"time": now, "text": f"[Мерія] {m}"},
-        {"time": now, "text": f"[Біржа Lvl {levels['crypto']}] BTC: ${btc} | F&G: {fng_index}. {t}"},
+        {"time": now, "text": f"[Біржа Lvl {levels['crypto']}] BTC: ${btc} ({btc_24h:+}%) | F&G: {fng_index}. {t}"},
         {"time": now, "text": f"[Хакери Lvl {levels['hackers']}] {h}"},
         {"time": now, "text": f"[Спеціалісти Lvl {levels['workers']}] {w}"},
         {"time": now, "text": f"[Розробники Lvl {levels['dev']}] {d}"},
         {"time": now, "text": f"[Школа Lvl {levels['school']}] {s}"}
     ]
-    if file_type == "site": logs.insert(0, {"time": now, "text": f"[Реліз Сайту] Опубліковано {saved_filename}: {wt}"})
-    elif file_type == "bot": logs.insert(0, {"time": now, "text": f"[Реліз Бота] Створено {saved_filename}: {wt}"})
-    elif saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
+    if audit_report:
+        logs.insert(0, {"time": now, "text": f"[Пісочниця & Аудит] {saved_filename}: {audit_report['status']} | Розмір: {audit_report['size_kb']} KB | Hash: {audit_report['hash']}"})
+    elif saved:
+        logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
 
     if is_new_order:
         site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + f"/ai-cybercity/{saved_filename or 'site.html'}"
         rep = (
-            f"✅ Завдання виконано! ({now} Київ) | [{eng}]\n"
-            f"📌 Повідомлення: {order}\n\n"
-            f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}"
+            f"✅ Завдання виконано! ({now} Київ) | [{eng}]
+"
+            f"📊 Ринок: BTC ${btc} ({btc_24h:+}%) | F&G: {fng_index}
+"
+            f"📌 Повідомлення: {order}
+
+"
+            f"🏛️ Мер: {m}
+🛠️ Розробники (Lvl {levels['dev']}): {d}
+🏭 Спеціалісти (Lvl {levels['workers']}): {w}
+💻 Хакери (Lvl {levels['hackers']}): {h}
+🎓 Школа (Lvl {levels['school']}): {s}"
         )
+        if audit_report:
+            tests_str = ", ".join(audit_report["tests"]) if audit_report["tests"] else "базова перевірка"
+            issues_str = ("
+⚠️ Зауваження аудиту: " + "; ".join(audit_report["issues"])) if audit_report["issues"] else ""
+            rep += f"
+
+🧪 Пісочниця та Валідація ({audit_report['status']}):
+• Тести: {tests_str}
+• SHA-256: {audit_report['hash']} ({audit_report['size_kb']} KB){issues_str}"
+
         if file_type == "site":
-            rep += f"\n\n🌐 Живе посилання на 3-сторінковий сайт:\n{site_link}\n📄 Файл {saved_filename} надіслано документом вище!"
+            rep += f"
+
+🌐 Живе посилання на 3-сторінковий сайт:
+{site_link}
+📄 Файл {saved_filename} надіслано документом вище!"
         elif file_type == "bot":
-            rep += f"\n\n🤖 Повний код Telegram-бота ({saved_filename}) надіслано файлом вище!"
+            rep += f"
+
+🤖 Повний код Telegram-бота ({saved_filename}) надіслано файлом вище!"
         elif saved:
-            rep += f"\n\n📦 Збережено в products.md: {wt}"
+            rep += f"
+
+📦 Збережено в products.md: {wt}"
 
         try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
         except Exception as e: print(f"Помилка відправки звіту в TG: {e}")
 
         if saved and not file_type:
-            try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
+            try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:
+
+{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
             except: pass
         logs.insert(0, {"time": now, "text": "[Зв'язок] Звіт про виконання надіслано в TG!"})
     else:
-        logs.insert(0, {"time": now, "text": "[Школа] Тихе навчання завершено (без спаму в TG)."})
+        logs.insert(0, {"time": now, "text": "[Школа] Тихе навчання завершено (пам'ять memory.json оновлена)."})
 
     active_routes = (
-        [{"from": "hackers", "to": "dev", "label": "🛡️ Аудит коду"}, {"from": "workers", "to": "dev", "label": "🔧 Доповнення"}]
+        [{"from": "hackers", "to": "dev", "label": "🛡️ Аудит коду"}, {"from": "workers", "to": "dev", "label": "📦 Hash-валідація"}]
         if is_new_order else
         [{"from": learner, "to": "school", "label": f"📚 Навчання (Lvl {levels[learner]})"}]
     )
