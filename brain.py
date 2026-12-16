@@ -77,41 +77,42 @@ def ask_ai(prompt):
 
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
-def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, token):
-        now_str = kyiv_now().strftime('%H%M')
-        filename = f"{prefix}_{now_str}.{ext}"
-    
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write(content)
-        tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
-        url = f"{tg_base}{token}/sendDocument"
-    
-        boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
-        with open(filename, "rb") as doc:
-            file_content = doc.read()
-    
-        body = (
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption_text}: {filename}\r\n'
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
-            f"Content-Type: {mime_type}\r\n\r\n"
-        ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
-    
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=25) as r:
-                r.read()
-        except Exception as e:
-            print(f"Помилка відправки файлу в Telegram: {e}")
 
-        return filename
+def save_and_send_file(content, prefix, ext, mime_type, caption_text, chat_id, token):
+    now_str = kyiv_now().strftime('%H%M')
+    filename = f"{prefix}_{now_str}.{ext}"
+
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(content)
+    tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
+    url = f"{tg_base}{token}/sendDocument"
+
+    boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+    with open(filename, "rb") as doc:
+        file_content = doc.read()
+
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption_text}: {filename}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
+        f"Content-Type: {mime_type}\r\n\r\n"
+    ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            r.read()
+    except Exception as e:
+        print(f"Помилка відправки файлу в Telegram: {e}")
+
+    return filename
 
 def ask_raw_code(prompt, extract_fn):
     if OR_KEY:
@@ -150,6 +151,7 @@ def ask_raw_code(prompt, extract_fn):
             except Exception as e:
                 print(f"Gemini [{m}] код помилка: {e}")
     return None
+
 def generate_full_site(topic, school_rules=""):
     prompt = (
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".\n'
@@ -178,7 +180,7 @@ def generate_full_bot(topic, school_rules=""):
         f'Врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
         'Суворі технічні вимоги:\n'
         '1. Весь код має бути в ОДНОМУ файлі .py, готовому до запуску.\n'
-        '2. Використовуй бібліотеку aiogram 3.x або pyTelegramBotAPI (telebot) з чіткою обробкою команд (/start, меню, кнопки, логіка роботи).\n'
+        '2. Використовуй бібліотеку aiogram 3.x з чіткою обробкою команд (/start, меню, кнопки, логіка роботи).\n'
         '3. Токен бота винеси у змінну BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВ_ТОКЕН_СЮДИ").\n'
         '4. Пиши повний робочий код від А до Я без скорочень чи заглушок типу "# тут логіка".\n'
         '5. Поверни ТІЛЬКИ чистий Python-код без жодних пояснень чи markdown-тегів.'
@@ -189,7 +191,8 @@ def generate_full_bot(topic, school_rules=""):
         return t if ("import " in t and len(t) > 150) else None
 
     return ask_raw_code(prompt, extract_py)
-    # Живий курс BTC
+
+# Живий курс BTC
 btc = 95000.0
 try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
 except: pass
@@ -215,12 +218,16 @@ is_new_order = bool(order and order != last_order)
 
 if is_new_order:
     prompt = (
-        f"Ти 6 AI-агентів живого офісу (BTC=${btc}). НОВИЙ НАКАЗ ВЛАСНИКА: '{order}'.\n"
+        f"Ти 6 AI-агентів живого офісу (BTC=${btc}). ПОВІДОМЛЕННЯ ВЛАСНИКА УКРАЇНСЬКОЮ: '{order}'.\n"
         f"Рівні кваліфікації: Розробник Lvl {levels['dev']}, Хакер Lvl {levels['hackers']}, Спеціаліст Lvl {levels['workers']}.\n"
         f"Закони Школи:\n{rules}\n"
-        f"ЗАВДАННЯ: Виконайте наказ максимально якісно! Якщо просять звичайний невеликий код — напиши його у поле 'w_code'. (Якщо просять сайт або бота — 'w_code' залиш пустим, бо окремий файл згенерується автоматично).\n"
+        f"ЗАВДАННЯ: Зрозумій власника в прямому сенсі! Визнач поле 'action':\n"
+        f"- 'site' — ТІЛЬКИ якщо власник прямо просить створити/зробити сайт або лендінг (якщо він просто обговорює сайти, питає пораду чи згадав слово без наказу — НЕ став 'site'!).\n"
+        f"- 'bot' — ТІЛЬКИ якщо власник прямо просить створити/написати Telegram-бота або скрипт.\n"
+        f"- 'chat' — якщо власник просто спілкується, ставить запитання, обговорює ідею або дає текстове завдання (тоді дай вичерпну відповідь у полях 'mayor' та 'dev').\n"
+        f"Якщо просять невеликий фрагмент коду (не цілий сайт/бот) — напиши у 'w_code', інакше залиш 'w_code' пустим.\n"
         f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f"{{\"mayor\":\"рішення мера 1 речення\",\"trader\":\"коментар трейдера 1 речення\",\"hacker\":\"перевірка безпеки 1-2 речення\",\"worker\":\"що доповнив у дизайні/текстах 1-2 речення\",\"dev\":\"опис створеного продукту 1-2 речення\",\"school\":\"висновок для бази знань 1 речення\",\"learner\":\"dev\",\"w_title\":\"Назва проєкту\",\"w_code\":\"\"}}"
+        f'{{"action":"chat","mayor":"відповідь або рішення мера 1-2 речення","trader":"коментар трейдера 1 речення","hacker":"перевірка безпеки або порада 1-2 речення","worker":"ідея дизайну/тексту 1-2 речення","dev":"технічна відповідь або опис продукту 1-3 речення","school":"висновок для бази знань 1 речення","learner":"dev","w_title":"Назва проєкту","w_code":""}}'
     )
 else:
     prompt = (
@@ -230,12 +237,13 @@ else:
         f"Закони Школи:\n{rules}\n"
         f"ЗАВДАННЯ: Виберіть одного агента ('learner': 'dev', 'hackers', 'workers' або 'crypto'), який іде в Школу вивчати свіжі тренди та закривати слабкі місця. Не створюйте нових файлів ('w_code' залиш пустим).\n"
         f"Відповідай ТІЛЬКИ валідним JSON українською: "
-        f"{{\"mayor\":\"координація навчання 1 речення\",\"trader\":\"аналіз ринку по BTC і F&G 1 речення\",\"hacker\":\"новий прийом безпеки 1 речення\",\"worker\":\"нова ідея упаковки 1 речення\",\"dev\":\"нова технологія з трендів 1 речення\",\"school\":\"конкретний новий урок для rules.txt 1-2 речення\",\"learner\":\"hackers\",\"w_title\":\"\",\"w_code\":\"\"}}"
+        f'{{"action":"learn","mayor":"координація навчання 1 речення","trader":"аналіз ринку по BTC і F&G 1 речення","hacker":"новий прийом безпеки 1 речення","worker":"нова ідея упаковки 1 речення","dev":"нова технологія з трендів 1 речення","school":"конкретний новий урок для rules.txt 1-2 речення","learner":"hackers","w_title":"","w_code":""}}'
     )
 
 ideas = ask_ai(prompt)
 if ideas:
     eng = ideas.get("_eng", "AI")
+    action = ideas.get("action", "chat").strip().lower()
     m, t, h, w, d, s = ideas.get("mayor",""), ideas.get("trader",""), ideas.get("hacker",""), ideas.get("worker",""), ideas.get("dev",""), ideas.get("school","")
     wt, wc = ideas.get("w_title", "Продукт IT"), ideas.get("w_code", "").strip()
     learner = ideas.get("learner", "dev")
@@ -252,15 +260,14 @@ if ideas:
     saved_filename = ""
 
     if is_new_order:
-        low_ord = order.lower()
-        if any(word in low_ord for word in ["сайт", "лендінг", "сторінк", "web", "html", "візитк"]):
+        if action == "site":
             html_code = generate_full_site(order, rules)
             if html_code and TG_TOKEN and TG_CHAT:
                 saved_filename = save_and_send_file(html_code, "site", "html", "text/html", "🌐 Новий 3-сторінковий сайт", TG_CHAT, TG_TOKEN)
                 open("site.html", "w", encoding="utf-8").write(html_code)
                 file_type = "site"
                 saved = True
-        elif any(word in low_ord for word in ["бот", "bot", "телеграм-бот", "telegram-бот", "скрипт"]):
+        elif action == "bot":
             bot_code = generate_full_bot(order, rules)
             if bot_code and TG_TOKEN and TG_CHAT:
                 saved_filename = save_and_send_file(bot_code, "bot", "py", "text/x-python", "🤖 Готовий Python-бот", TG_CHAT, TG_TOKEN)
@@ -291,7 +298,7 @@ if ideas:
         site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + f"/ai-cybercity/{saved_filename or 'site.html'}"
         rep = (
             f"✅ Завдання виконано! ({now} Київ) | [{eng}]\n"
-            f"📌 Наказ: {order}\n\n"
+            f"📌 Повідомлення: {order}\n\n"
             f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}"
         )
         if file_type == "site":
