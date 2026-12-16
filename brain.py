@@ -151,7 +151,7 @@ def ask_raw_code(prompt, extract_fn):
                 print(f"Gemini [{m}] код помилка: {e}")
     return None
     def generate_full_site(topic, school_rules=""):
-    prompt = (
+        prompt = (
         f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}".\n'
         f'Обовʼязково врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
         'Суворі технічні вимоги:\n'
@@ -173,7 +173,7 @@ def ask_raw_code(prompt, extract_fn):
     return ask_raw_code(prompt, extract_html)
 
 def generate_full_bot(topic, school_rules=""):
-    prompt = (
+        prompt = (
         f'Напиши повноцінного, готового до запуску Telegram-бота на Python на тему: "{topic}".\n'
         f'Врахуй уроки та стандарти зі Школи:\n{school_rules}\n\n'
         'Суворі технічні вимоги:\n'
