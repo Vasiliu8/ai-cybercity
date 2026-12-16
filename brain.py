@@ -78,102 +78,67 @@ def ask_ai(prompt):
     print("КРИТИЧНО: Жоден ШІ не відповів!")
     return None
 
-def save_and_send_site(html_code, chat_id, token):
-    now_str = kyiv_now().strftime('%H%M')
-    filename = f"site_{now_str}.html"
+saved = False
+    file_type = ""
+    saved_filename = ""
 
-    with open(filename, "w", encoding="utf-8") as f:
-        f.write(html_code)
+    if is_new_order:
+        low_ord = order.lower()
+        if any(word in low_ord for word in ["сайт", "лендінг", "сторінк", "web", "html", "візитк"]):
+            html_code = generate_full_site(order, rules)
+            if html_code and TG_TOKEN and TG_CHAT:
+                saved_filename = save_and_send_file(html_code, "site", "html", "text/html", "🌐 Новий 3-сторінковий сайт", TG_CHAT, TG_TOKEN)
+                open("site.html", "w", encoding="utf-8").write(html_code)
+                file_type = "site"
+                saved = True
+        elif any(word in low_ord for word in ["бот", "bot", "телеграм-бот", "telegram-бот", "скрипт"]):
+            bot_code = generate_full_bot(order, rules)
+            if bot_code and TG_TOKEN and TG_CHAT:
+                saved_filename = save_and_send_file(bot_code, "bot", "py", "text/x-python", "🤖 Готовий Python-бот", TG_CHAT, TG_TOKEN)
+                file_type = "bot"
+                saved = True
 
-    tg_base = "https://" + "".join(["api.", "telegram", ".org/bot"])
-    url = f"{tg_base}{token}/sendDocument"
+    if is_new_order and not saved and len(wc) > 30:
+        old_p = open("products.md", encoding="utf-8").read().replace("# 📦 Склад готових робіт та коду AI CyberCity\n\n", "") if os.path.exists("products.md") else ""
+        open("products.md", "w", encoding="utf-8").write(f"# 📦 Склад готових робіт та коду AI CyberCity\n\n## 🛠️ {wt} ({now} | Dev Lvl {levels['dev']})\nЗавдання: {order}\n\n{wc}\n\n---\n\n{old_p}")
+        saved = True
 
-    boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
-    with open(filename, "rb") as doc:
-        file_content = doc.read()
+    old_logs = [l for l in prev_state.get("logs", []) if "HTTP Error" not in l.get("text", "") and "зайняті" not in l.get("text", "") and "nonnumeric" not in l.get("text", "")]
+    mode_tag = "БОЙОВИЙ РЕЖИМ" if is_new_order else "РЕЖИМ НАВЧАННЯ"
+    logs = [
+        {"time": now, "text": f"[{mode_tag}] {learner.upper()} підвищив рівень у Школі → Lvl {levels[learner]}!"},
+        {"time": now, "text": f"[Мерія] {m}"},
+        {"time": now, "text": f"[Біржа Lvl {levels['crypto']}] BTC: ${btc} | F&G: {fng_index}. {t}"},
+        {"time": now, "text": f"[Хакери Lvl {levels['hackers']}] {h}"},
+        {"time": now, "text": f"[Спеціалісти Lvl {levels['workers']}] {w}"},
+        {"time": now, "text": f"[Розробники Lvl {levels['dev']}] {d}"},
+        {"time": now, "text": f"[Школа Lvl {levels['school']}] {s}"}
+    ]
+    if file_type == "site": logs.insert(0, {"time": now, "text": f"[Реліз Сайту] Опубліковано {saved_filename}: {wt}"})
+    elif file_type == "bot": logs.insert(0, {"time": now, "text": f"[Реліз Бота] Створено {saved_filename}: {wt}"})
+    elif saved: logs.insert(0, {"time": now, "text": f"[Склад] Збережено: {wt}"})
 
-    body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="caption"\r\n\r\n🌐 Новий 3-сторінковий сайт: {filename}\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
-        f"Content-Type: text/html\r\n\r\n"
-    ).encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    if is_new_order:
+        site_link = "https://" + "".join(["vasiliu8", ".", "github", ".", "io"]) + f"/ai-cybercity/{saved_filename or 'site.html'}"
+        rep = (
+            f"✅ Завдання виконано! ({now} Київ) | [{eng}]\n"
+            f"📌 Наказ: {order}\n\n"
+            f"🏛️ Мер: {m}\n🛠️ Розробники (Lvl {levels['dev']}): {d}\n🏭 Спеціалісти (Lvl {levels['workers']}): {w}\n💻 Хакери (Lvl {levels['hackers']}): {h}\n🎓 Школа (Lvl {levels['school']}): {s}"
+        )
+        if file_type == "site":
+            rep += f"\n\n🌐 Живе посилання на 3-сторінковий сайт:\n{site_link}\n📄 Файл {saved_filename} надіслано документом вище!"
+        elif file_type == "bot":
+            rep += f"\n\n🤖 Повний код Telegram-бота ({saved_filename}) надіслано файлом вище!"
+        elif saved:
+            rep += f"\n\n📦 Збережено в products.md: {wt}"
 
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            r.read()
-    except Exception as e:
-        print(f"Помилка відправки сайту в Telegram: {e}")
+        try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": rep[:3900]}, {"Content-Type": "application/json"}, 15)
+        except: pass
 
-    return filename
-
-def generate_full_site(topic):
-    prompt = (
-        f'Створи повноцінний, сучасний, стильний 3-сторінковий сайт на тему: "{topic}". '
-        'Вимоги: '
-        '1. Весь код (HTML, CSS, JS) має бути в ОДНОМУ файлі. '
-        '2. Реалізуй 3 повноцінні сторінки з миттєвим перемиканням без перезавантаження (через JS-вкладки). '
-        '3. Додай гарний сучасний дизайн, анімації, адаптивність та інтерактивні елементи. '
-        '4. Пиши код повністю від А до Я, без скорочень чи коментарів типу "// тут ваш код". '
-        '5. Поверни ТІЛЬКИ чистий HTML-код, починаючи з <!DOCTYPE html> і закінчуючи </html>. Без жодних пояснень чи markdown-тегів.'
-    )
-
-    ticks = chr(96) * 3
-    def extract_html(raw_text):
-        t = raw_text.replace(ticks + "html", "").replace(ticks, "").strip()
-        s = t.lower().find("<!doctype")
-        if s == -1: s = t.lower().find("<html")
-        e = t.lower().rfind("</html>")
-        if s != -1 and e != -1:
-            return t[s:e+7]
-        return t if "<html" in t.lower() else None
-
-    # 1. Спочатку пробуємо через OpenRouter (він уже підтвердив стабільну роботу!)
-    if OR_KEY:
-        or_url = "https://" + ".".join(["openrouter", "ai"]) + "/api/v1/chat/completions"
-        try:
-            r = req_json(
-                or_url,
-                {
-                    "model": "openrouter/free",
-                    "max_tokens": 16000,
-                    "messages": [{"role": "user", "content": prompt}]
-                },
-                {"Content-Type": "application/json", "Authorization": f"Bearer {OR_KEY}", "HTTP-Referer": "https://github.com", "X-Title": "CyberCity"},
-                90
-            )
-            html = extract_html(r["choices"][0]["message"]["content"])
-            if html: return html
-        except Exception as e:
-            print(f"OpenRouter сайт помилка: {e}")
-
-    # 2. Резервний Gemini
-    if API_KEY:
-        g_url = "https://" + "".join(["generativelanguage", ".", "googleapis", ".", "com"]) + "/v1beta/"
-        for m in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
-            try:
-                r = req_json(
-                    f"{g_url}{m}:generateContent?key={API_KEY}",
-                    {
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"maxOutputTokens": 16000}
-                    },
-                    {"Content-Type": "application/json"},
-                    90
-                )
-                html = extract_html(r["candidates"][0]["content"]["parts"][0]["text"])
-                if html: return html
-            except Exception as e:
-                print(f"Gemini [{m}] сайт помилка: {e}")
-    return None
+        if saved and not file_type:
+            try: req_json(f"{tg_base}/sendMessage", {"chat_id": TG_CHAT, "text": f"📦 {wt}:\n\n{wc}"[:3900]}, {"Content-Type": "application/json"}, 15)
+            except: pass
+        logs.insert(0, {"time": now, "text": "[Зв'язок] Звіт про виконання надіслано в TG!"})
     # Живий курс BTC
 btc = 95000.0
 try: btc = round(float(req_json("https://" + "".join(["api", ".", "coingecko", ".", "com"]) + "/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=10)["bitcoin"]["usd"]), 2)
