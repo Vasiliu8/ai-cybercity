@@ -109,7 +109,7 @@ def ask_ai(prompt):
             with urllib.request.urlopen(req, timeout=25) as r:
                 r.read()
         except Exception as e:
-        print(f"Помилка відправки файлу в Telegram: {e}")
+            print(f"Помилка відправки файлу в Telegram: {e}")
 
     return filename
 
